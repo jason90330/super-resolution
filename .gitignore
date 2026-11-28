@@ -1,0 +1,23 @@
+# Ignored confidential reference slides
+ref/
+
+# Datasets & archives
+data/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Model checkpoints & large binaries
+runs/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store
