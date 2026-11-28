@@ -149,3 +149,10 @@ flowchart LR
 - **雙向增益熱圖（黃=提亮、藍=壓暗）**：[postnet_bidirectional_fast128_0801.png](comparisons/postnet/postnet_bidirectional_fast128_0801.png)、[postnet_bidirectional_fast128_0802.png](comparisons/postnet/postnet_bidirectional_fast128_0802.png)、[postnet_bidirectional_fast128_0803.png](comparisons/postnet/postnet_bidirectional_fast128_0803.png)
 - **極暗 `u8` 高細節提亮**：[ExtremeDark_u8_Urban_004_dark_compare.png](comparisons/dark_detail/ExtremeDark_u8_Urban_004_dark_compare.png)、[ExtremeDark_u8_Urban_011_dark_compare.png](comparisons/dark_detail/ExtremeDark_u8_Urban_011_dark_compare.png)、[ExtremeDark_u8_Urban_024_dark_compare.png](comparisons/dark_detail/ExtremeDark_u8_Urban_024_dark_compare.png)、[ExtremeDark_u8_Urban_062_dark_compare.png](comparisons/dark_detail/ExtremeDark_u8_Urban_062_dark_compare.png)
 - **真實暗景高細節提亮**：[NaturalDark_DIV2K_0828_dark_compare.png](comparisons/dark_detail/NaturalDark_DIV2K_0828_dark_compare.png)、[NaturalDark_DIV2K_0876_dark_compare.png](comparisons/dark_detail/NaturalDark_DIV2K_0876_dark_compare.png)、[NaturalDark_DIV2K_0897_dark_compare.png](comparisons/dark_detail/NaturalDark_DIV2K_0897_dark_compare.png)
+
+---
+
+## 七、實機測試影片參考（YouTube，後續暗場 / 動態評測用）
+
+- https://www.youtube.com/watch?v=M3Ov-eobVbo
+- https://www.youtube.com/watch?v=VC7hI_Oo3tg

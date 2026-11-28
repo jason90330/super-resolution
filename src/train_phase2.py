@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader
 
 from models import build_model
 from losses import DarkFreqEdgeLoss
-from dataset import DF2KTrainDataset, DIV2KValidDataset
+from dataset import DF2KTrainDataset, DIV2KValidDataset, build_df2k_ram_pool
 from metrics import calc_psnr, calc_ssim_y, calc_dark_psnr, infer_tiled, profile_model_edge
 from quant import QuantWrapper, calibrate_ptq
 from train import set_seed, evaluate_model, verify_folding
@@ -86,8 +86,8 @@ def fakd_loss(feat_s: torch.Tensor, feat_t: torch.Tensor, pool_size: int = 16) -
 
 def train_phase2_experiment(
     exp_name: str,
-    div2k_dir: str,
-    flickr2k_dir: str,
+    df2k_pool: list,
+    valid_ds: DIV2KValidDataset,
     out_dir: str,
     iters: int = 24000,
     warmup_64_iters: int = 4000,
@@ -111,15 +111,14 @@ def train_phase2_experiment(
             return json.load(f)
 
     os.makedirs(exp_dir, exist_ok=True)
-    valid_ds = DIV2KValidDataset(div2k_dir, scale=2)
     valid_loader = DataLoader(valid_ds, batch_size=1, shuffle=False, num_workers=2, pin_memory=True)
 
-    # Progressive patch datasets: stage 1 (64x64) -> stage 2 (128x128)
-    ds_64 = DF2KTrainDataset(div2k_dir, flickr2k_dir, lr_patch=64, scale=2, repeat=6)
-    ds_128 = DF2KTrainDataset(div2k_dir, flickr2k_dir, lr_patch=128, scale=2, repeat=6)
+    # Zero-I/O RAM-backed progressive patch datasets: stage 1 (64x64) -> stage 2 (128x128)
+    ds_64 = DF2KTrainDataset(df2k_pool, lr_patch=64, scale=2, repeat=2)
+    ds_128 = DF2KTrainDataset(df2k_pool, lr_patch=128, scale=2, repeat=2)
 
-    loader_64 = DataLoader(ds_64, batch_size=batch_size, shuffle=True, num_workers=6, pin_memory=True, drop_last=True, persistent_workers=True)
-    loader_128 = DataLoader(ds_128, batch_size=batch_size, shuffle=True, num_workers=6, pin_memory=True, drop_last=True, persistent_workers=True)
+    loader_64 = DataLoader(ds_64, batch_size=batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True, persistent_workers=True)
+    loader_128 = DataLoader(ds_128, batch_size=batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True, persistent_workers=True)
 
     model = build_model(exp_name).to(device)
     ema = ModelEMA(model, decay=0.999) if use_ema else None
@@ -283,10 +282,14 @@ def main():
     args = parser.parse_args()
 
     torch.backends.cudnn.benchmark = True
+    t_pool = time.time()
+    df2k_pool = build_df2k_ram_pool(args.div2k_dir, args.flickr2k_dir, crops_per_img=4, lr_crop_sz=160, scale=2)
+    valid_ds = DIV2KValidDataset(args.div2k_dir, scale=2)
+    print(f"[DF2K READY] Built RAM pool in {time.time() - t_pool:.1f}s", flush=True)
 
     # 1. Train Strong Teacher (C=32 x 8b) on DF2K for FAKD Distillation
     t_res = train_phase2_experiment(
-        "p2_teacher_c32_b8", args.div2k_dir, args.flickr2k_dir, args.out_dir,
+        "p2_teacher_c32_b8", df2k_pool, valid_ds, args.out_dir,
         iters=20000, warmup_64_iters=4000, batch_size=args.batch_size,
         use_cutblur=True, use_ema=True, qat_iters=0,
     )
@@ -294,21 +297,21 @@ def main():
 
     # 2. QuickRepSR-C16 (Skip-free C=16 x 12L, ONLY 14 Conv nodes, Peak SRAM 563/707KB < 768KB!) + DF2K + CutBlur + EMA + Distill
     r1 = train_phase2_experiment(
-        "p2_quickrepsr_c16_12L", args.div2k_dir, args.flickr2k_dir, args.out_dir,
+        "p2_quickrepsr_c16_12L", df2k_pool, valid_ds, args.out_dir,
         iters=args.iters, warmup_64_iters=4000, batch_size=args.batch_size,
         use_cutblur=True, use_ema=True, teacher_ckpt=teacher_ckpt, qat_iters=2500,
     )
 
     # 3. Asymmetric C=12 x 5b ([3-3-3, 3-3-1, 3-3-1, 3-3-1, 3-3-3], 17 nodes, 269M MACs) + DF2K + CutBlur + EMA + Distill
     r2 = train_phase2_experiment(
-        "p2_asym_c12_b5", args.div2k_dir, args.flickr2k_dir, args.out_dir,
+        "p2_asym_c12_b5", df2k_pool, valid_ds, args.out_dir,
         iters=args.iters, warmup_64_iters=4000, batch_size=args.batch_size,
         use_cutblur=True, use_ema=True, teacher_ckpt=teacher_ckpt, qat_iters=2500,
     )
 
     # 4. C=12 x 5b (3-3-3) + DF2K + CutBlur + EMA + FAKD Distill (full Phase 2 ceiling!)
     r3 = train_phase2_experiment(
-        "p2_c12_b5_df2k", args.div2k_dir, args.flickr2k_dir, args.out_dir,
+        "p2_c12_b5_df2k", df2k_pool, valid_ds, args.out_dir,
         iters=args.iters, warmup_64_iters=4000, batch_size=args.batch_size,
         use_cutblur=True, use_ema=True, teacher_ckpt=teacher_ckpt, qat_iters=2500,
     )
