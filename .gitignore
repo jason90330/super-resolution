@@ -1,8 +1,9 @@
 # Ignored confidential reference slides
 ref/
 
-# Datasets & archives
-data/
+# Datasets & archives (keep data/test/)
+data/*
+!data/test/
 *.zip
 *.tar
 *.tar.gz
