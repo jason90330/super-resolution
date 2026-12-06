@@ -1,9 +1,10 @@
 # Ignored confidential reference slides
 ref/
 
-# Datasets & archives (keep data/test/)
+# Datasets & archives (keep data/test/ and data/AA_Synth/)
 data/*
 !data/test/
+!data/AA_Synth/
 *.zip
 *.tar
 *.tar.gz
@@ -13,6 +14,7 @@ data/*
 runs/
 *.pt
 *.pth
+*.safetensors
 *.onnx
 *.ckpt
 

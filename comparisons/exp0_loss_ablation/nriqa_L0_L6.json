@@ -1,0 +1,386 @@
+{
+  "Set5": {
+    "clean": {
+      "Bicubic 2x": {
+        "clipiqa": 0.7005,
+        "clipiqa+": 0.6044,
+        "uvq1p5": 2.6489,
+        "psnr": 33.978
+      },
+      "L0 baseline": {
+        "clipiqa": 0.7436,
+        "clipiqa+": 0.6779,
+        "uvq1p5": 3.133,
+        "psnr": 36.996
+      },
+      "L1 CleanHR": {
+        "clipiqa": 0.6517,
+        "clipiqa+": 0.6637,
+        "uvq1p5": 2.9493,
+        "psnr": 35.65
+      },
+      "L2 HR-Refined": {
+        "clipiqa": 0.6595,
+        "clipiqa+": 0.6479,
+        "uvq1p5": 2.9276,
+        "psnr": 35.12
+      },
+      "L3 Hybrid": {
+        "clipiqa": 0.6638,
+        "clipiqa+": 0.6541,
+        "uvq1p5": 2.9288,
+        "psnr": 35.488
+      },
+      "L4 +VGG": {
+        "clipiqa": 0.6651,
+        "clipiqa+": 0.6496,
+        "uvq1p5": 2.9173,
+        "psnr": 35.436
+      },
+      "L5 GAN+LDL": {
+        "clipiqa": 0.7084,
+        "clipiqa+": 0.6888,
+        "uvq1p5": 3.1203,
+        "psnr": 35.727
+      },
+      "L6 GAN+CLIP": {
+        "clipiqa": 0.7333,
+        "clipiqa+": 0.701,
+        "uvq1p5": 3.134,
+        "psnr": 35.699
+      },
+      "Clean HR": {
+        "clipiqa": 0.8189,
+        "clipiqa+": 0.6994,
+        "uvq1p5": 3.2035,
+        "psnr": 99.99
+      }
+    },
+    "degraded": {
+      "Bicubic 2x": {
+        "clipiqa": 0.7243,
+        "clipiqa+": 0.5972,
+        "uvq1p5": 2.5668,
+        "psnr": 33.024
+      },
+      "L0 baseline": {
+        "clipiqa": 0.7523,
+        "clipiqa+": 0.64,
+        "uvq1p5": 3.0089,
+        "psnr": 33.901
+      },
+      "L1 CleanHR": {
+        "clipiqa": 0.6865,
+        "clipiqa+": 0.6431,
+        "uvq1p5": 2.8328,
+        "psnr": 34.555
+      },
+      "L2 HR-Refined": {
+        "clipiqa": 0.6582,
+        "clipiqa+": 0.6273,
+        "uvq1p5": 2.8575,
+        "psnr": 33.995
+      },
+      "L3 Hybrid": {
+        "clipiqa": 0.6665,
+        "clipiqa+": 0.6287,
+        "uvq1p5": 2.8477,
+        "psnr": 34.276
+      },
+      "L4 +VGG": {
+        "clipiqa": 0.6621,
+        "clipiqa+": 0.6243,
+        "uvq1p5": 2.84,
+        "psnr": 34.23
+      },
+      "L5 GAN+LDL": {
+        "clipiqa": 0.6619,
+        "clipiqa+": 0.6164,
+        "uvq1p5": 3.0009,
+        "psnr": 33.404
+      },
+      "L6 GAN+CLIP": {
+        "clipiqa": 0.7161,
+        "clipiqa+": 0.6696,
+        "uvq1p5": 3.0257,
+        "psnr": 33.223
+      },
+      "Clean HR": {
+        "clipiqa": 0.8189,
+        "clipiqa+": 0.6994,
+        "uvq1p5": 3.2035,
+        "psnr": 99.99
+      }
+    }
+  },
+  "Set14": {
+    "clean": {
+      "Bicubic 2x": {
+        "clipiqa": 0.6171,
+        "clipiqa+": 0.592,
+        "uvq1p5": 2.8795,
+        "psnr": 30.095
+      },
+      "L0 baseline": {
+        "clipiqa": 0.6455,
+        "clipiqa+": 0.6383,
+        "uvq1p5": 3.3771,
+        "psnr": 31.601
+      },
+      "L1 CleanHR": {
+        "clipiqa": 0.5285,
+        "clipiqa+": 0.5947,
+        "uvq1p5": 3.2415,
+        "psnr": 30.809
+      },
+      "L2 HR-Refined": {
+        "clipiqa": 0.5297,
+        "clipiqa+": 0.5903,
+        "uvq1p5": 3.2076,
+        "psnr": 30.583
+      },
+      "L3 Hybrid": {
+        "clipiqa": 0.5317,
+        "clipiqa+": 0.5935,
+        "uvq1p5": 3.2099,
+        "psnr": 30.781
+      },
+      "L4 +VGG": {
+        "clipiqa": 0.5351,
+        "clipiqa+": 0.5972,
+        "uvq1p5": 3.2009,
+        "psnr": 30.759
+      },
+      "L5 GAN+LDL": {
+        "clipiqa": 0.5935,
+        "clipiqa+": 0.6243,
+        "uvq1p5": 3.3268,
+        "psnr": 30.77
+      },
+      "L6 GAN+CLIP": {
+        "clipiqa": 0.6164,
+        "clipiqa+": 0.6523,
+        "uvq1p5": 3.3688,
+        "psnr": 30.691
+      },
+      "Clean HR": {
+        "clipiqa": 0.7356,
+        "clipiqa+": 0.6666,
+        "uvq1p5": 3.4466,
+        "psnr": 99.99
+      }
+    },
+    "degraded": {
+      "Bicubic 2x": {
+        "clipiqa": 0.639,
+        "clipiqa+": 0.5872,
+        "uvq1p5": 2.8338,
+        "psnr": 29.567
+      },
+      "L0 baseline": {
+        "clipiqa": 0.6563,
+        "clipiqa+": 0.6053,
+        "uvq1p5": 3.2927,
+        "psnr": 29.503
+      },
+      "L1 CleanHR": {
+        "clipiqa": 0.5603,
+        "clipiqa+": 0.5842,
+        "uvq1p5": 3.1642,
+        "psnr": 30.131
+      },
+      "L2 HR-Refined": {
+        "clipiqa": 0.5402,
+        "clipiqa+": 0.5682,
+        "uvq1p5": 3.1255,
+        "psnr": 29.889
+      },
+      "L3 Hybrid": {
+        "clipiqa": 0.5515,
+        "clipiqa+": 0.572,
+        "uvq1p5": 3.1347,
+        "psnr": 30.045
+      },
+      "L4 +VGG": {
+        "clipiqa": 0.5477,
+        "clipiqa+": 0.5707,
+        "uvq1p5": 3.124,
+        "psnr": 30.036
+      },
+      "L5 GAN+LDL": {
+        "clipiqa": 0.5985,
+        "clipiqa+": 0.5945,
+        "uvq1p5": 3.2677,
+        "psnr": 29.301
+      },
+      "L6 GAN+CLIP": {
+        "clipiqa": 0.6283,
+        "clipiqa+": 0.6205,
+        "uvq1p5": 3.3166,
+        "psnr": 29.184
+      },
+      "Clean HR": {
+        "clipiqa": 0.7356,
+        "clipiqa+": 0.6666,
+        "uvq1p5": 3.4466,
+        "psnr": 99.99
+      }
+    }
+  },
+  "Urban100": {
+    "clean": {
+      "Bicubic 2x": {
+        "clipiqa": 0.5357,
+        "clipiqa+": 0.624,
+        "uvq1p5": 3.3175,
+        "psnr": 27.073
+      },
+      "L0 baseline": {
+        "clipiqa": 0.5606,
+        "clipiqa+": 0.6484,
+        "uvq1p5": 4.0013,
+        "psnr": 29.801
+      },
+      "L1 CleanHR": {
+        "clipiqa": 0.463,
+        "clipiqa+": 0.6,
+        "uvq1p5": 3.9004,
+        "psnr": 28.757
+      },
+      "L2 HR-Refined": {
+        "clipiqa": 0.4645,
+        "clipiqa+": 0.5888,
+        "uvq1p5": 3.8643,
+        "psnr": 28.702
+      },
+      "L3 Hybrid": {
+        "clipiqa": 0.465,
+        "clipiqa+": 0.595,
+        "uvq1p5": 3.8716,
+        "psnr": 28.813
+      },
+      "L4 +VGG": {
+        "clipiqa": 0.4667,
+        "clipiqa+": 0.5969,
+        "uvq1p5": 3.8661,
+        "psnr": 28.741
+      },
+      "L5 GAN+LDL": {
+        "clipiqa": 0.5529,
+        "clipiqa+": 0.6354,
+        "uvq1p5": 3.9874,
+        "psnr": 28.991
+      },
+      "L6 GAN+CLIP": {
+        "clipiqa": 0.5721,
+        "clipiqa+": 0.6595,
+        "uvq1p5": 3.9918,
+        "psnr": 28.87
+      },
+      "Clean HR": {
+        "clipiqa": 0.6754,
+        "clipiqa+": 0.7053,
+        "uvq1p5": 4.1272,
+        "psnr": 99.99
+      }
+    },
+    "degraded": {
+      "Bicubic 2x": {
+        "clipiqa": 0.5819,
+        "clipiqa+": 0.6135,
+        "uvq1p5": 3.1744,
+        "psnr": 26.374
+      },
+      "L0 baseline": {
+        "clipiqa": 0.5829,
+        "clipiqa+": 0.6203,
+        "uvq1p5": 3.8155,
+        "psnr": 26.686
+      },
+      "L1 CleanHR": {
+        "clipiqa": 0.4582,
+        "clipiqa+": 0.5675,
+        "uvq1p5": 3.7465,
+        "psnr": 27.539
+      },
+      "L2 HR-Refined": {
+        "clipiqa": 0.4489,
+        "clipiqa+": 0.5548,
+        "uvq1p5": 3.7202,
+        "psnr": 27.282
+      },
+      "L3 Hybrid": {
+        "clipiqa": 0.4601,
+        "clipiqa+": 0.5644,
+        "uvq1p5": 3.7278,
+        "psnr": 27.387
+      },
+      "L4 +VGG": {
+        "clipiqa": 0.4564,
+        "clipiqa+": 0.5635,
+        "uvq1p5": 3.7177,
+        "psnr": 27.367
+      },
+      "L5 GAN+LDL": {
+        "clipiqa": 0.5006,
+        "clipiqa+": 0.5829,
+        "uvq1p5": 3.8492,
+        "psnr": 26.687
+      },
+      "L6 GAN+CLIP": {
+        "clipiqa": 0.5433,
+        "clipiqa+": 0.6231,
+        "uvq1p5": 3.8481,
+        "psnr": 26.58
+      },
+      "Clean HR": {
+        "clipiqa": 0.6754,
+        "clipiqa+": 0.7053,
+        "uvq1p5": 4.1272,
+        "psnr": 99.99
+      }
+    }
+  },
+  "SniperElite5": {
+    "Bicubic 2x": {
+      "clipiqa": 0.6038,
+      "clipiqa+": 0.488,
+      "uvq1p5": 3.7038
+    },
+    "L0 baseline": {
+      "clipiqa": 0.5821,
+      "clipiqa+": 0.4873,
+      "uvq1p5": 3.6839
+    },
+    "L1 CleanHR": {
+      "clipiqa": 0.5549,
+      "clipiqa+": 0.4663,
+      "uvq1p5": 3.6689
+    },
+    "L2 HR-Refined": {
+      "clipiqa": 0.5123,
+      "clipiqa+": 0.4478,
+      "uvq1p5": 3.655
+    },
+    "L3 Hybrid": {
+      "clipiqa": 0.5231,
+      "clipiqa+": 0.4528,
+      "uvq1p5": 3.6679
+    },
+    "L4 +VGG": {
+      "clipiqa": 0.5012,
+      "clipiqa+": 0.4405,
+      "uvq1p5": 3.6694
+    },
+    "L5 GAN+LDL": {
+      "clipiqa": 0.4555,
+      "clipiqa+": 0.4233,
+      "uvq1p5": 3.6636
+    },
+    "L6 GAN+CLIP": {
+      "clipiqa": 0.5502,
+      "clipiqa+": 0.4731,
+      "uvq1p5": 3.6667
+    }
+  }
+}

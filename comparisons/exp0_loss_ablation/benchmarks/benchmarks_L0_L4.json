@@ -1,0 +1,164 @@
+{
+  "Set5": {
+    "clean": {
+      "Bicubic 2x": {
+        "y_psnr": 33.978,
+        "y_ssim": 0.9331
+      },
+      "L0 baseline": {
+        "y_psnr": 36.996,
+        "y_ssim": 0.9563
+      },
+      "L1 CleanHR": {
+        "y_psnr": 35.65,
+        "y_ssim": 0.9375
+      },
+      "L2 HR-Refined": {
+        "y_psnr": 35.12,
+        "y_ssim": 0.9329
+      },
+      "L3 Hybrid": {
+        "y_psnr": 35.488,
+        "y_ssim": 0.9371
+      },
+      "L4 +VGG": {
+        "y_psnr": 35.436,
+        "y_ssim": 0.9372
+      }
+    },
+    "degraded": {
+      "Bicubic 2x": {
+        "y_psnr": 33.024,
+        "y_ssim": 0.889
+      },
+      "L0 baseline": {
+        "y_psnr": 33.901,
+        "y_ssim": 0.8702
+      },
+      "L1 CleanHR": {
+        "y_psnr": 34.555,
+        "y_ssim": 0.9144
+      },
+      "L2 HR-Refined": {
+        "y_psnr": 33.995,
+        "y_ssim": 0.9051
+      },
+      "L3 Hybrid": {
+        "y_psnr": 34.276,
+        "y_ssim": 0.9063
+      },
+      "L4 +VGG": {
+        "y_psnr": 34.23,
+        "y_ssim": 0.9054
+      }
+    }
+  },
+  "Set14": {
+    "clean": {
+      "Bicubic 2x": {
+        "y_psnr": 30.095,
+        "y_ssim": 0.8678
+      },
+      "L0 baseline": {
+        "y_psnr": 31.601,
+        "y_ssim": 0.8981
+      },
+      "L1 CleanHR": {
+        "y_psnr": 30.809,
+        "y_ssim": 0.8677
+      },
+      "L2 HR-Refined": {
+        "y_psnr": 30.583,
+        "y_ssim": 0.8639
+      },
+      "L3 Hybrid": {
+        "y_psnr": 30.781,
+        "y_ssim": 0.8688
+      },
+      "L4 +VGG": {
+        "y_psnr": 30.759,
+        "y_ssim": 0.869
+      }
+    },
+    "degraded": {
+      "Bicubic 2x": {
+        "y_psnr": 29.567,
+        "y_ssim": 0.8412
+      },
+      "L0 baseline": {
+        "y_psnr": 29.503,
+        "y_ssim": 0.8325
+      },
+      "L1 CleanHR": {
+        "y_psnr": 30.131,
+        "y_ssim": 0.8475
+      },
+      "L2 HR-Refined": {
+        "y_psnr": 29.889,
+        "y_ssim": 0.8451
+      },
+      "L3 Hybrid": {
+        "y_psnr": 30.045,
+        "y_ssim": 0.8478
+      },
+      "L4 +VGG": {
+        "y_psnr": 30.036,
+        "y_ssim": 0.8477
+      }
+    }
+  },
+  "Urban100": {
+    "clean": {
+      "Bicubic 2x": {
+        "y_psnr": 27.073,
+        "y_ssim": 0.8458
+      },
+      "L0 baseline": {
+        "y_psnr": 29.801,
+        "y_ssim": 0.9012
+      },
+      "L1 CleanHR": {
+        "y_psnr": 28.757,
+        "y_ssim": 0.8698
+      },
+      "L2 HR-Refined": {
+        "y_psnr": 28.702,
+        "y_ssim": 0.8691
+      },
+      "L3 Hybrid": {
+        "y_psnr": 28.813,
+        "y_ssim": 0.8725
+      },
+      "L4 +VGG": {
+        "y_psnr": 28.741,
+        "y_ssim": 0.8712
+      }
+    },
+    "degraded": {
+      "Bicubic 2x": {
+        "y_psnr": 26.374,
+        "y_ssim": 0.8022
+      },
+      "L0 baseline": {
+        "y_psnr": 26.686,
+        "y_ssim": 0.7943
+      },
+      "L1 CleanHR": {
+        "y_psnr": 27.539,
+        "y_ssim": 0.8383
+      },
+      "L2 HR-Refined": {
+        "y_psnr": 27.282,
+        "y_ssim": 0.8322
+      },
+      "L3 Hybrid": {
+        "y_psnr": 27.387,
+        "y_ssim": 0.8326
+      },
+      "L4 +VGG": {
+        "y_psnr": 27.367,
+        "y_ssim": 0.8312
+      }
+    }
+  }
+}

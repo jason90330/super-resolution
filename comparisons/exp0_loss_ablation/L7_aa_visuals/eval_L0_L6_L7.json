@@ -1,0 +1,269 @@
+{
+  "AA_Synth_Val": {
+    "L0 baseline": {
+      "psnr": 24.542,
+      "ssim": 0.8524,
+      "edge_psnr": 15.606
+    },
+    "L6 GAN+CLIP": {
+      "psnr": 25.781,
+      "ssim": 0.8612,
+      "edge_psnr": 16.652
+    },
+    "L7 AA-Spec": {
+      "psnr": 29.662,
+      "ssim": 0.924,
+      "edge_psnr": 19.322
+    }
+  },
+  "Set5": {
+    "clean": {
+      "Bicubic 2x": {
+        "psnr": 33.978,
+        "ssim": 0.9331,
+        "clipiqa": 0.7005,
+        "clipiqa+": 0.6044,
+        "uvq1p5": 2.6489
+      },
+      "L0 baseline": {
+        "psnr": 36.996,
+        "ssim": 0.9563,
+        "clipiqa": 0.7436,
+        "clipiqa+": 0.6779,
+        "uvq1p5": 3.133
+      },
+      "L6 GAN+CLIP": {
+        "psnr": 35.699,
+        "ssim": 0.9455,
+        "clipiqa": 0.7333,
+        "clipiqa+": 0.701,
+        "uvq1p5": 3.134
+      },
+      "L7 AA-Spec": {
+        "psnr": 35.148,
+        "ssim": 0.943,
+        "clipiqa": 0.6676,
+        "clipiqa+": 0.6692,
+        "uvq1p5": 2.8663
+      },
+      "Clean HR": {
+        "psnr": 99.99,
+        "ssim": 1.0,
+        "clipiqa": 0.8189,
+        "clipiqa+": 0.6994,
+        "uvq1p5": 3.2035
+      }
+    },
+    "point_1spp": {
+      "Bicubic 2x": {
+        "psnr": 29.881,
+        "ssim": 0.8914,
+        "clipiqa": 0.7556,
+        "clipiqa+": 0.5967,
+        "uvq1p5": 2.6787
+      },
+      "L0 baseline": {
+        "psnr": 27.929,
+        "ssim": 0.85,
+        "clipiqa": 0.7641,
+        "clipiqa+": 0.6472,
+        "uvq1p5": 3.179
+      },
+      "L6 GAN+CLIP": {
+        "psnr": 28.24,
+        "ssim": 0.8469,
+        "clipiqa": 0.7855,
+        "clipiqa+": 0.689,
+        "uvq1p5": 3.2442
+      },
+      "L7 AA-Spec": {
+        "psnr": 29.986,
+        "ssim": 0.8963,
+        "clipiqa": 0.7545,
+        "clipiqa+": 0.6798,
+        "uvq1p5": 3.1004
+      },
+      "Clean HR": {
+        "psnr": 99.99,
+        "ssim": 1.0,
+        "clipiqa": 0.8189,
+        "clipiqa+": 0.6994,
+        "uvq1p5": 3.2035
+      }
+    }
+  },
+  "Set14": {
+    "clean": {
+      "Bicubic 2x": {
+        "psnr": 30.095,
+        "ssim": 0.8678,
+        "clipiqa": 0.6171,
+        "clipiqa+": 0.592,
+        "uvq1p5": 2.8795
+      },
+      "L0 baseline": {
+        "psnr": 31.601,
+        "ssim": 0.8981,
+        "clipiqa": 0.6455,
+        "clipiqa+": 0.6383,
+        "uvq1p5": 3.3771
+      },
+      "L6 GAN+CLIP": {
+        "psnr": 30.691,
+        "ssim": 0.8723,
+        "clipiqa": 0.6164,
+        "clipiqa+": 0.6523,
+        "uvq1p5": 3.3688
+      },
+      "L7 AA-Spec": {
+        "psnr": 30.709,
+        "ssim": 0.8757,
+        "clipiqa": 0.5406,
+        "clipiqa+": 0.6098,
+        "uvq1p5": 3.1505
+      },
+      "Clean HR": {
+        "psnr": 99.99,
+        "ssim": 1.0,
+        "clipiqa": 0.7356,
+        "clipiqa+": 0.6666,
+        "uvq1p5": 3.4466
+      }
+    },
+    "point_1spp": {
+      "Bicubic 2x": {
+        "psnr": 27.266,
+        "ssim": 0.8173,
+        "clipiqa": 0.6701,
+        "clipiqa+": 0.5834,
+        "uvq1p5": 2.7456
+      },
+      "L0 baseline": {
+        "psnr": 25.129,
+        "ssim": 0.7634,
+        "clipiqa": 0.669,
+        "clipiqa+": 0.594,
+        "uvq1p5": 3.2222
+      },
+      "L6 GAN+CLIP": {
+        "psnr": 25.677,
+        "ssim": 0.7551,
+        "clipiqa": 0.6901,
+        "clipiqa+": 0.6437,
+        "uvq1p5": 3.3668
+      },
+      "L7 AA-Spec": {
+        "psnr": 27.369,
+        "ssim": 0.8197,
+        "clipiqa": 0.6105,
+        "clipiqa+": 0.6141,
+        "uvq1p5": 3.2599
+      },
+      "Clean HR": {
+        "psnr": 99.99,
+        "ssim": 1.0,
+        "clipiqa": 0.7356,
+        "clipiqa+": 0.6666,
+        "uvq1p5": 3.4466
+      }
+    }
+  },
+  "Urban100": {
+    "clean": {
+      "Bicubic 2x": {
+        "psnr": 27.073,
+        "ssim": 0.8458,
+        "clipiqa": 0.5357,
+        "clipiqa+": 0.624,
+        "uvq1p5": 3.3175
+      },
+      "L0 baseline": {
+        "psnr": 29.801,
+        "ssim": 0.9012,
+        "clipiqa": 0.5606,
+        "clipiqa+": 0.6484,
+        "uvq1p5": 4.0013
+      },
+      "L6 GAN+CLIP": {
+        "psnr": 28.87,
+        "ssim": 0.8794,
+        "clipiqa": 0.5721,
+        "clipiqa+": 0.6595,
+        "uvq1p5": 3.9918
+      },
+      "L7 AA-Spec": {
+        "psnr": 28.123,
+        "ssim": 0.8679,
+        "clipiqa": 0.4655,
+        "clipiqa+": 0.6146,
+        "uvq1p5": 3.832
+      },
+      "Clean HR": {
+        "psnr": 99.99,
+        "ssim": 1.0,
+        "clipiqa": 0.6754,
+        "clipiqa+": 0.7053,
+        "uvq1p5": 4.1272
+      }
+    },
+    "point_1spp": {
+      "Bicubic 2x": {
+        "psnr": 24.164,
+        "ssim": 0.7862,
+        "clipiqa": 0.6013,
+        "clipiqa+": 0.6236,
+        "uvq1p5": 3.1573
+      },
+      "L0 baseline": {
+        "psnr": 22.003,
+        "ssim": 0.732,
+        "clipiqa": 0.5827,
+        "clipiqa+": 0.6168,
+        "uvq1p5": 3.8056
+      },
+      "L6 GAN+CLIP": {
+        "psnr": 22.866,
+        "ssim": 0.7375,
+        "clipiqa": 0.6202,
+        "clipiqa+": 0.6509,
+        "uvq1p5": 3.8874
+      },
+      "L7 AA-Spec": {
+        "psnr": 24.445,
+        "ssim": 0.7962,
+        "clipiqa": 0.5456,
+        "clipiqa+": 0.6337,
+        "uvq1p5": 3.8753
+      },
+      "Clean HR": {
+        "psnr": 99.99,
+        "ssim": 1.0,
+        "clipiqa": 0.6754,
+        "clipiqa+": 0.7053,
+        "uvq1p5": 4.1272
+      }
+    }
+  },
+  "SniperElite5": {
+    "Bicubic 2x": {
+      "clipiqa": 0.6038,
+      "clipiqa+": 0.488,
+      "uvq1p5": 3.7038
+    },
+    "L0 baseline": {
+      "clipiqa": 0.5821,
+      "clipiqa+": 0.4873,
+      "uvq1p5": 3.6839
+    },
+    "L6 GAN+CLIP": {
+      "clipiqa": 0.5502,
+      "clipiqa+": 0.4731,
+      "uvq1p5": 3.6667
+    },
+    "L7 AA-Spec": {
+      "clipiqa": 0.5487,
+      "clipiqa+": 0.4662,
+      "uvq1p5": 3.683
+    }
+  }
+}
