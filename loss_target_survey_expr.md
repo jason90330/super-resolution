@@ -212,11 +212,37 @@ Real-ESRGAN（RRDB 純局部卷積）在建築雕花、窗框、重複格柵上�
 
 ## 八、`L8_deblur_denoise_sharp`（真實串流 Deblur + Denoise + `USMSharp` 銳化）
 
-### 1. 動機與配方設計（[`src/train_l8_deblur_denoise.py`](src/train_l8_deblur_denoise.py)）
+### 1. 動機與資料集組成（[`src/train_l8_deblur_denoise.py`](src/train_l8_deblur_denoise.py)）
 在實測 YouTube 遊戲實況 3 格對比影片時發現：`L7` 因訓練時拿掉了雜訊/JPEG 且從未加入高斯模糊（Blur）退化，面對串流壓縮糊掉的遊戲畫面時，肉眼與 `Bicubic 2x` 拉不開足夠反差。為此在完全相同的 **`exp0_baseline`（25.8K 參數 / `577 KB` Peak SRAM）** 上設計 `L8`：
-- **輸入退化（Real-ESRGAN 1st-order 串流退化）**：`15%` Clean Bicubic ＋ `85%` 強退化（**`75%` Gaussian Blur `σ∈[0.4, 1.6]`** ＋ `70%` 暗噪 `σ∈[1, 8]` ＋ `65%` 串流 JPEG `q∈[45, 88]` ＋ 點採樣/無抗鋸齒）。
-- **監督 Target（`USMSharp` 銳化淨化目標）**：`85%` **`HR-Refined`（`realesr-general-x4v3` 1× 淨化）＋ 無光暈 Unsharp Mask（`weight=0.65, sigma=1.0, threshold=4`）** ＋ `15%` `AA_Synth`（保住 LoL 小地圖圖示與文字抗鋸齒）。
-- **Loss 與量化**：由 `L6` 權重接訓 `8,000 iters FP32 (EMA 0.999)`（`DarkFreqEdge (fft=0.08, edge=0.10) + 0.18*VGG19 + 0.025*PatchGAN(SN) + 0.8*LDL + 0.05*CLIPIQA+`）＋ `1,500 iters` FP32 蒸餾式 **INT8 QAT (`lr=3e-5`)**。
+
+#### (a) 訓練資料集與配比（共 2,800 張來源圖，隨機裁切 `128×128 → 256×256`）
+| 資料來源 | 路徑 | 數量 | 採樣佔比 | 輸入退化處理 | 監督 Target |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **DIV2K Train** | `data/DIV2K/DIV2K_train_HR`<br>`data/DIV2K_HR_Refined` | 800 張 | **85%** | `15%` Clean Bicubic；`85%` 實景串流退化（見下表） | `HR-Refined` (`realesr-general-x4v3` 4×→Area 4×) ＋ **`USMSharp`**（`weight=0.65, σ=1.0, threshold=4`） |
+| **`AA_Synth` (v1)** | `data/AA_Synth/train/` | 2,000 組 | **15%** | 1-spp 鋸齒 LR（其中 `50%` 再加輕微 `3×3` Gaussian Blur `σ∈[0.3, 0.9]`） | 16-spp Optical SSAA HR |
+
+> *(註：`AA_Synth_v2` 與 `AA_Synth_v3` 是在 `L8` 跑完後才新建的，因此目前這版 `L8` 的 15% 合成抗鋸齒資料使用的是 `AA_Synth` v1，尚未加入 Flickr2K 與 `AA_Synth_v2/v3`。)*
+
+#### (b) DIV2K On-the-Fly 串流退化管線（`apply_deblur_denoise_degradation`）
+1. **75% 高斯模糊（Deblur）**：`cv2.GaussianBlur`，`ksize ∈ {3, 5}`、`σ ∈ [0.4, 1.6]`
+2. **2× 降採樣混合**：`40%` Bicubic / `25%` Bilinear No-AA / `20%` Area / `15%` Point (`[::2, ::2]`)
+3. **70% 暗部／感光元件雜訊（Denoise）**：`σ ∈ [1.0, 8.0]`（50% 灰階亮度噪 / 50% RGB 彩噪）
+4. **65% 串流壓縮（Deblocking）**：JPEG `quality ∈ [45, 88]`
+
+#### (c) 兩階段訓練超參數與 Loss 配方
+- **起訓權重（Warm-Start）**：Generator 由 `runs/L6_gan_clipiqa_guided/best_deployed.pt` 接訓；Discriminator 為從頭訓練的 Spectral-Norm 7 層 `PatchGANDiscriminatorSN (base=64)`。
+- **Stage 1 — FP32 感知對抗訓練（`8,000 iters`，RTX 3060 耗時 ~48 分鐘）**：
+  - `batch_size = 16`、`lr_patch = 128`（HR `256`）、水平/垂直翻轉 + 90° 旋轉增強
+  - Optimizer：`AdamW`（`lr_G = 2.5e-4 → 1e-5`、`lr_D = 1e-4 → 1e-5`、`betas_D = (0.5, 0.99)`）、CosineAnnealing、`grad_clip = 1.0`、`EMA = 0.999`
+  - **Generator 總 Loss**：
+    $$\mathcal{L}_{G} = 1.0\,\mathcal{L}_{\text{DarkFreqEdge}}(\text{dark}=1.0,\text{fft}=0.08,\text{edge}=0.10) + 0.18\,\mathcal{L}_{\text{VGG19}} + 0.025\,\mathcal{L}_{\text{HingeGAN}} + 0.8\,\mathcal{L}_{\text{LDL}} + 0.05\,(1 - \text{CLIPIQA+})$$
+    *(其中 `CLIPIQA+` 每 2 iter 於 `bf16` 計算一次)*
+- **Stage 2 — FP32 自蒸餾式 INT8 QAT（`1,500 iters`，耗時 ~5 分鐘）**：
+  - 以 16 張退化 DIV2K Valid 做 PTQ 校準後，用 `AdamW (lr = 3e-5 → 1e-6)` 讓 `QuantWrapper(exp0_baseline)` 向凍結的 FP32 EMA 輸出自蒸餾（`DarkFreqEdgeLoss + 0.05 * VGG19`），確保量化後完整保留銳利度。
+- **重現指令**：
+  ```bash
+  /home/jason/anaconda3/envs/py310/bin/python src/train_l8_deblur_denoise.py --fp32_iters 8000 --qat_iters 1500 --batch_size 16
+  ```
 
 ### 2. 訓練量化結果與實機 3 格 Demo 驗證
 - **退化壓測 DIV2K（100 張）**：`FP32 = 29.891 dB` ｜ **`INT8 QAT = 29.834 dB`（僅掉 `-0.057 dB`！）** *(註：因 Target 採 USM 強化邊緣，像素 PSNR 較低屬預期，肉眼銳利與去噪反差大幅拉開)*。
