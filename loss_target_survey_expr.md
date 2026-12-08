@@ -203,6 +203,26 @@ Real-ESRGAN（RRDB 純局部卷積）在建築雕花、窗框、重複格柵上�
 | **`L7c`** | **+ Sobel (`0.12`) + Lap (`0.08`)** | **`29.02 / 18.87`** *(+0.16 dB)* | **`24.45`** / `0.494 / 0.590 / 3.824` | `28.05 / 0.588 / 3.796` | **`0.560 / 0.474`** / `3.681` | ✅ **穩定加分、零副作用**（斜線再 `+0.16 dB`） |
 | **`L7d`** | **+ VGG (`0.05`) + CLIPIQA+ (`0.04`)** | **`29.25 / 18.98`** *(+0.23 dB)* | `24.44` / **`0.563 / 0.642 / 3.857`** | **`28.12 / 0.626 / 3.827`** | `0.552 / 0.467 / 3.686` | ✅ **NR-IQA 大爆發且連 PSNR 也同步拉高！** |
 
-### 4. 選型定位總結（`L6` vs `L7`）
-- **若產品定位是「全場景實景銳化 + 暗場去噪 + 最高 NR-IQA 質感」** → 選 **`L6_gan_clipiqa_guided`**（`CLIPIQA+ / UVQ 1.5` 全面最強）。
-- **若產品定位是「1ms 神經網路抗鋸齒（Neural AA + 2× SR），專治遊戲/UI/斜線階梯鋸齒」** → 選 **`L7_aa_specialist`**（唯一在 1-spp 鋸齒全面擊敗 Bicubic / L0 / L6，斜線拉直效果立竿見影）。
+### 4. 選型定位總結（`L6` vs `L7` vs `L8`）
+- **若產品定位是「全場景平衡銳化 + 最高 Clean/Degraded NR-IQA 基準分」** → 選 **`L6_gan_clipiqa_guided`**（`CLIPIQA+ / UVQ 1.5` 全面反超 `L0`）。
+- **若產品定位是「純 1-spp 遊戲/UI 斜線抗鋸齒（Neural AA）」** → 選 **`L7_aa_specialist`**（唯一在 1-spp 鋸齒全面擊敗 Bicubic / L0 / L6）。
+- **若產品定位是「實況影片／壓縮遊戲畫面一眼輾壓 Bicubic 的強去糊＋強去噪＋刀鋒銳化」** → 選 **`L8_deblur_denoise_sharp`** 🏆（見下方第八節）。
+
+---
+
+## 八、`L8_deblur_denoise_sharp`（真實串流 Deblur + Denoise + `USMSharp` 銳化）
+
+### 1. 動機與配方設計（[`src/train_l8_deblur_denoise.py`](src/train_l8_deblur_denoise.py)）
+在實測 YouTube 遊戲實況 3 格對比影片時發現：`L7` 因訓練時拿掉了雜訊/JPEG 且從未加入高斯模糊（Blur）退化，面對串流壓縮糊掉的遊戲畫面時，肉眼與 `Bicubic 2x` 拉不開足夠反差。為此在完全相同的 **`exp0_baseline`（25.8K 參數 / `577 KB` Peak SRAM）** 上設計 `L8`：
+- **輸入退化（Real-ESRGAN 1st-order 串流退化）**：`15%` Clean Bicubic ＋ `85%` 強退化（**`75%` Gaussian Blur `σ∈[0.4, 1.6]`** ＋ `70%` 暗噪 `σ∈[1, 8]` ＋ `65%` 串流 JPEG `q∈[45, 88]` ＋ 點採樣/無抗鋸齒）。
+- **監督 Target（`USMSharp` 銳化淨化目標）**：`85%` **`HR-Refined`（`realesr-general-x4v3` 1× 淨化）＋ 無光暈 Unsharp Mask（`weight=0.65, sigma=1.0, threshold=4`）** ＋ `15%` `AA_Synth`（保住 LoL 小地圖圖示與文字抗鋸齒）。
+- **Loss 與量化**：由 `L6` 權重接訓 `8,000 iters FP32 (EMA 0.999)`（`DarkFreqEdge (fft=0.08, edge=0.10) + 0.18*VGG19 + 0.025*PatchGAN(SN) + 0.8*LDL + 0.05*CLIPIQA+`）＋ `1,500 iters` FP32 蒸餾式 **INT8 QAT (`lr=3e-5`)**。
+
+### 2. 訓練量化結果與實機 3 格 Demo 驗證
+- **退化壓測 DIV2K（100 張）**：`FP32 = 29.891 dB` ｜ **`INT8 QAT = 29.834 dB`（僅掉 `-0.057 dB`！）** *(註：因 Target 採 USM 強化邊緣，像素 PSNR 較低屬預期，肉眼銳利與去噪反差大幅拉開)*。
+- **3 格無縫實機對比影片（`1. Bicubic 2x ｜ 2. L8 Deblur+Denoise 2x SR ｜ 3. L8 + PostNet v4`，8px Halo + Bilinear Gain 零格子線）**：
+  - **《LoL》小地圖**（防禦塔數字與英雄頭像邊框銳利如原生向量圖）：[3panel_L8_03_lol_minimap_snap.png](comparisons/demo_videos_3panel_L8/3panel_L8_03_lol_minimap_snap.png) ｜ [MP4](comparisons/demo_videos_3panel_L8/3panel_L8_03_lol_minimap.mp4)
+  - **《Tarkov》夜戰狙擊**：[3panel_L8_01_tarkov_night_snap.png](comparisons/demo_videos_3panel_L8/3panel_L8_01_tarkov_night_snap.png) ｜ [MP4](comparisons/demo_videos_3panel_L8/3panel_L8_01_tarkov_night.mp4)
+  - **《Sniper Elite 5》夜戰**：[3panel_L8_02_sniper_elite5_snap.png](comparisons/demo_videos_3panel_L8/3panel_L8_02_sniper_elite5_snap.png) ｜ [MP4](comparisons/demo_videos_3panel_L8/3panel_L8_02_sniper_elite5.mp4)
+  - **《ACC》紐柏林夜間後照鏡**：[3panel_L8_04_acc_night_mirror_snap.png](comparisons/demo_videos_3panel_L8/3panel_L8_04_acc_night_mirror_snap.png) ｜ [MP4](comparisons/demo_videos_3panel_L8/3panel_L8_04_acc_night_mirror.mp4)
+  - **《Sniper Elite 5》1440p60 長片實測（`M3Ov-eobVbo`，`04:30 ~ 15:25`）**：[室外強光 `01:00`](comparisons/demo_videos_3panel_L8/M3Ov_3panel_L8_snap_01m00s_day.png) ｜ [極暗地下室 `05:00`](comparisons/demo_videos_3panel_L8/M3Ov_3panel_L8_snap_05m00s_dark.png) ｜ [暗走廊 `09:00`](comparisons/demo_videos_3panel_L8/M3Ov_3panel_L8_snap_09m00s_hall.png)（腳本：[`src/render_m3ov_3panel.py`](src/render_m3ov_3panel.py)）

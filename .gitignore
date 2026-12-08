@@ -17,6 +17,7 @@ runs/
 *.safetensors
 *.onnx
 *.ckpt
+comparisons/demo_videos_3panel_L8/M3Ov_1440p_0430_1525_3panel_L8.mp4
 
 # Python caches
 __pycache__/
