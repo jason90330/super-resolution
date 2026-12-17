@@ -1,0 +1,62 @@
+{
+  "params": 3412,
+  "train_sec": 83.8,
+  "categories": {
+    "day_fog": {
+      "Hazy Input": {
+        "psnr": 12.48,
+        "ssim": 0.7045
+      },
+      "DCP Baseline": {
+        "psnr": 18.98,
+        "ssim": 0.8848
+      },
+      "PostNet v5-MS": {
+        "psnr": 18.74,
+        "ssim": 0.8562
+      }
+    },
+    "night_mist": {
+      "Hazy Input": {
+        "psnr": 19.09,
+        "ssim": 0.7186
+      },
+      "DCP Baseline": {
+        "psnr": 21.79,
+        "ssim": 0.8464
+      },
+      "PostNet v5-MS": {
+        "psnr": 22.37,
+        "ssim": 0.8592
+      }
+    },
+    "battle_smoke": {
+      "Hazy Input": {
+        "psnr": 16.34,
+        "ssim": 0.7536
+      },
+      "DCP Baseline": {
+        "psnr": 21.03,
+        "ssim": 0.9196
+      },
+      "PostNet v5-MS": {
+        "psnr": 20.38,
+        "ssim": 0.8715
+      }
+    },
+    "clear": {
+      "Hazy Input": {
+        "psnr": 100.0,
+        "ssim": 1.0
+      },
+      "DCP Baseline": {
+        "psnr": 24.86,
+        "ssim": 0.9599
+      },
+      "PostNet v5-MS": {
+        "psnr": 30.64,
+        "ssim": 0.9756
+      }
+    }
+  }
+}

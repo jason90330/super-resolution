@@ -125,3 +125,39 @@
 /home/jason/anaconda3/envs/py310/bin/python src/gen_aa_dataset_v3.py
 ```
 
+---
+
+## 八、遊戲深度＋體積霧資料集（`Defog_Synth`，供 `PostNet v5 / v5-MS` 去霧訓練）
+
+針對遊戲畫面去霧需求（詳見 [`postnet_defoggy_survey.md`](postnet_defoggy_survey.md)），我們實作了基於單目深度估計與多頻 Perlin 體積霧的物理合成管線 [`src/gen_defog_dataset.py`](src/gen_defog_dataset.py)：
+
+### 1. 生成機制（Depth-Guided Volumetric ASM）
+1. 以 `depth-anything/Depth-Anything-V2-Small-hf` 對 DIV2K 800 Train / 100 Valid 推論相對深度圖 $d(x) \in [0, 1]$（`0` = 近景，`1` = 遠景，零資料洩漏）。
+2. 套用**多頻 Perlin 體積霧大氣散射模型**：
+   $$t(x) = \exp\!\Big(-\beta \cdot d(x) \cdot \big(1 + \gamma \cdot \text{Perlin}(x)\big)\Big), \qquad I_{\text{hazy}}(x) = J_{\text{clean}}(x)\,t(x) + A\,(1 - t(x))$$
+3. **4 種遊戲場景配比**：
+   - `day_fog`（35%）：白晝遠景霧，$A \in [0.70, 0.96]$，$\beta \in [0.6, 2.4]$
+   - `night_mist`（35%）：夜戰冷藍／暗灰霧，先對場景施加夜間暗化作為 $J_{\text{clean}}$，再疊加暗藍灰霧 $A \in [0.16, 0.46]$
+   - `battle_smoke`（15%）：戰場不均勻飄霧，強多頻 Perlin（$\gamma \in [0.4, 0.85]$）＋微帶色偏的大氣光 $A$
+   - `clear`（15%）：無霧晴天保底（$I_{\text{hazy}} = J_{\text{clean}}$），防止模型誤殺無霧畫面暗部與色彩
+
+### 2. 目錄結構與檔案命名邏輯
+```text
+data/Defog_Synth/
+├── train/
+│   ├── hazy/   # 1,600 張 512×512（DIV2K 800 Train × 2 次隨機裁切）
+│   └── clean/  # 1,600 張對應無霧真值（與 hazy/ 同名一對一配對）
+└── val/
+    ├── hazy/   # 100 張 512×512（40 day_fog + 30 night_mist + 15 battle_smoke + 15 clear）
+    └── clean/  # 100 張對應無霧真值
+```
+- **命名規則**：`<流水號>_<霧氣類別>.png`（如 `00000_night_mist.png`、`00001_battle_smoke.png`、`00004_day_fog.png`、`00007_clear.png`）。
+- `train/` 中四種後綴呈隨機交錯（每次裁切依上述機率抽樣），`val/` 則依序分組排列（`0000~0039` 白晝霧、`0040~0069` 夜霧、`0070~0084` 戰場煙霧、`0085~0099` 無霧保底）。
+- **壓縮與復現**：完整 `data/Defog_Synth/` 約 `1.4 GB`（超過 GitHub 100 MB 單檔上限），repo 內附壓縮抽樣包 [`data/Defog_Synth_sample.tar.gz`](data/Defog_Synth_sample.tar.gz)（4 類別各 5 對無損 PNG），完整資料集可隨時用下方指令在 ~3 分鐘內一鍵重建：
+
+```bash
+# 重新生成完整 data/Defog_Synth/（RTX 3060 約 174 秒）
+/home/jason/anaconda3/envs/py310/bin/python src/gen_defog_dataset.py
+```
+
+
