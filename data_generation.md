@@ -151,8 +151,12 @@ data/Defog_Synth/
     ├── hazy/   # 100 張 512×512（40 day_fog + 30 night_mist + 15 battle_smoke + 15 clear）
     └── clean/  # 100 張對應無霧真值
 ```
-- **命名規則**：`<流水號>_<霧氣類別>.png`（如 `00000_night_mist.png`、`00001_battle_smoke.png`、`00004_day_fog.png`、`00007_clear.png`）。
-- `train/` 中四種後綴呈隨機交錯（每次裁切依上述機率抽樣），`val/` 則依序分組排列（`0000~0039` 白晝霧、`0040~0069` 夜霧、`0070~0084` 戰場煙霧、`0085~0099` 無霧保底）。
+- **命名規則**：`<流水號>_<霧氣類別>.png`（如 `00000_night_mist.png`、`00001_battle_smoke.png`、`00004_day_fog.png`、`00007_clear.png`），`hazy/` 與 `clean/` 採**完全同名一對一配對**。
+- **各後綴對應的 `clean/` 真值定義**：
+  - `*_day_fog.png` / `*_battle_smoke.png`：`clean/` 為無霧原圖。
+  - `*_night_mist.png`：`clean/` 為**暗化後的無霧夜景**（非白天亮圖），確保模型只剝除冷藍霧而不把夜戰誤拉成白天。
+  - `*_clear.png`：`hazy/` 與 `clean/` 完全相同（無霧晴天保底）。
+- **`train/` vs `val/` 排序**：`train/` 用 5 位數（`00000~01599`）且 4 種後綴隨機交錯（每次裁切依上述機率抽樣）；`val/` 用 4 位數（`0000~0099`）且依類別連續分組（`0000~0039` 白晝霧、`0040~0069` 夜霧、`0070~0084` 戰場煙霧、`0085~0099` 無霧保底），方便評測腳本按後綴分組計分。
 - **壓縮與復現**：完整 `data/Defog_Synth/` 約 `1.4 GB`（超過 GitHub 100 MB 單檔上限），repo 內附壓縮抽樣包 [`data/Defog_Synth_sample.tar.gz`](data/Defog_Synth_sample.tar.gz)（4 類別各 5 對無損 PNG），完整資料集可隨時用下方指令在 ~3 分鐘內一鍵重建：
 
 ```bash
