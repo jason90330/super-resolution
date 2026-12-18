@@ -50,7 +50,15 @@
 | **MQBench W4A8+W8IO MSE-PTQ** *(0 iter QAT)* | `8` | `32.74 dB` / `0.8952` | `31.69 dB` / `0.8729` | 純 PTQ 即反超 FP32！ |
 | **MQBench W4A8+W8IO LSQ-QAT 🏆** *(3K + QDrop)* | `8` | **`32.95 dB` / `0.9076`** | **`31.70 dB` / `0.8818`** | 🏆 **PSNR 與 SSIM 雙雙反超 FP32，零拼貼線、零棋盤格！** |
 
-### 2. `PostNet v5-MS`（遊戲去霧頭，`3,412` 參數 → 約 `1.7 KB` INT4 權重，100 張 `Defog_Synth/val`）
+### 2. Urban100 全部 100 張高頻建築基準集評測（`L8 SR`，`overlap=8`）
+
+| 量化方案 | Urban100 Y-PSNR (100 張平均) | Urban100 Y-SSIM (100 張平均) | 與 FP32 落差與視覺觀察 |
+| :--- | :---: | :---: | :--- |
+| **FP32 (`L8_deblur_denoise_sharp`)** | `27.31 dB` | `0.8529` | 參考基準 |
+| **Quark `W4A8 + W8IO` QAT v2** | `27.39 dB` | `0.8475` | `+0.08 dB` / `-0.0054`（平坦藍天有極輕微 4-bit 顆粒感） |
+| **MQBench-LSQ `W4A8 + W8IO` QAT 🏆** | **`27.68 dB`** | **`0.8566`** | 🏆 **`+0.37 dB` / `+0.0037`（PSNR & SSIM 雙雙反超 FP32，藍天滑順無噪點）** |
+
+### 3. `PostNet v5-MS`（遊戲去霧頭，`3,412` 參數 → 約 `1.7 KB` INT4 權重，100 張 `Defog_Synth/val`）
 
 | 量化方案 | `DAY_FOG` (40) | `NIGHT_MIST` (30) | `BATTLE_SMOKE` (15) | `CLEAR` 保底 (15) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -60,7 +68,7 @@
 | **Quark W4A8+W8Head QAT** *(3K)* | `18.72 dB` / `0.8553` | `22.42 dB` / `0.8582` | **`20.45 dB` / `0.8738`** | **`29.34 dB` / `0.9728`** |
 | **MQBench-LSQ All-W4A8 QAT 🏆** *(3K + QDrop)* | **`18.86 dB` / `0.8562`** | **`22.44 dB` / `0.8512`** | `20.39 dB` / `0.8706` | `29.28 dB` / `0.9728` |
 
-> **原始數據 JSON**：[`metrics_quark_w4a8.json`](comparisons/quark_w4a8/metrics_quark_w4a8.json) ｜ [`metrics_quark_w4a8_v2_fix.json`](comparisons/quark_w4a8/metrics_quark_w4a8_v2_fix.json) ｜ [`metrics_mqbench_lsq_w4a8.json`](comparisons/quark_w4a8/metrics_mqbench_lsq_w4a8.json)
+> **原始數據 JSON**：[`metrics_quark_w4a8.json`](comparisons/quark_w4a8/metrics_quark_w4a8.json) ｜ [`metrics_quark_w4a8_v2_fix.json`](comparisons/quark_w4a8/metrics_quark_w4a8_v2_fix.json) ｜ [`metrics_mqbench_lsq_w4a8.json`](comparisons/quark_w4a8/metrics_mqbench_lsq_w4a8.json) ｜ [`metrics_urban100_w4a8.json`](comparisons/quark_w4a8/metrics_urban100_w4a8.json)
 
 ---
 
@@ -94,5 +102,8 @@ PYTHONPATH=src /home/jason/anaconda3/envs/py310/bin/python src/quant_mqbench_lsq
 - **Quark v2 `ov=0` vs `ov=8` 無縫消線多圖驗證（6 張 DIV2K Val）**：
   - [`multi_sr_0801_compare.png`](comparisons/quark_w4a8/multi_sr_0801_compare.png) ｜ [`multi_sr_0804_compare.png`](comparisons/quark_w4a8/multi_sr_0804_compare.png) ｜ [`multi_sr_0808_compare.png`](comparisons/quark_w4a8/multi_sr_0808_compare.png)
   - [`multi_sr_0812_compare.png`](comparisons/quark_w4a8/multi_sr_0812_compare.png) ｜ [`multi_sr_0816_compare.png`](comparisons/quark_w4a8/multi_sr_0816_compare.png) ｜ [`multi_sr_0820_compare.png`](comparisons/quark_w4a8/multi_sr_0820_compare.png)
+- **Urban100 高頻建築 5 張經典對比（`FP32 | Quark W4A8+W8IO | MQBench-LSQ W4A8+W8IO | Clean GT`）**：
+  - [`urban100_img_004_compare.png`](comparisons/quark_w4a8/urban100_img_004_compare.png)（地鐵密集孔洞 `26.73 dB`）｜ [`urban100_img_011_compare.png`](comparisons/quark_w4a8/urban100_img_011_compare.png) ｜ [`urban100_img_012_compare.png`](comparisons/quark_w4a8/urban100_img_012_compare.png)（摩天樓藍天 `25.43 dB`）
+  - [`urban100_img_062_compare.png`](comparisons/quark_w4a8/urban100_img_062_compare.png)（紅雕塑＋玻璃幕牆 `24.47 dB`）｜ [`urban100_img_092_compare.png`](comparisons/quark_w4a8/urban100_img_092_compare.png)（極限黑白斜條百葉窗 `20.60 dB`）
 - **PostNet v5-MS 四大去霧情境 4-bit 對比**：
   - [`multi_defog_day_fog_compare.png`](comparisons/quark_w4a8/multi_defog_day_fog_compare.png) ｜ [`multi_defog_night_mist_compare.png`](comparisons/quark_w4a8/multi_defog_night_mist_compare.png) ｜ [`multi_defog_battle_smoke_compare.png`](comparisons/quark_w4a8/multi_defog_battle_smoke_compare.png) ｜ [`multi_defog_clear_compare.png`](comparisons/quark_w4a8/multi_defog_clear_compare.png)

@@ -1,0 +1,14 @@
+{
+  "fp32": {
+    "psnr": 27.31,
+    "ssim": 0.8529
+  },
+  "quark_w4a8_w8io": {
+    "psnr": 27.39,
+    "ssim": 0.8475
+  },
+  "mqbench_lsq_w4a8_w8io": {
+    "psnr": 27.68,
+    "ssim": 0.8566
+  }
+}
