@@ -11,7 +11,7 @@
 | **開源 Repo** | [amd/quark](https://github.com/amd/quark) | [ModelTC/MQBench](https://github.com/modeltc/mqbench) |
 | **核心量化演算法** | `PerTensorMinMax` / `Histogram` / `MSE` Observer + 靜態校準 + STE QAT | **`LSQ / LSQ+`（`LearnableFakeQuantize` 可學習步長）**、**Per-Channel MSE 網格初始化**、**`AdaRound / BRECQ / QDrop`** |
 | **4-bit Per-Channel 實測表現** | MinMax PTQ 易被極端權重拉寬動態範圍（`L8 SR` 純 PTQ 掉 `4.82 dB`）；需靠動態 Observer QAT 拉回。<br>⚠️ **實測 Bug 紀錄**：Quark `0.11.2` 的 `lsq_observer.py` 第 43 行寫成 `if self.ch_axis:`，導致 `Conv2d` 的 `ch_axis=0` 在 Python 中被誤判為 `False` 而退化成 per-tensor。 | **Per-Channel MSE PTQ 光靠初始化即反超 Quark MinMax PTQ `+3.95 dB`！**<br>搭配 `LSQ+` 可學習步長（Esser 梯度縮放 $g=1/\sqrt{N\cdot Q_p}$）與 `QDrop`（前半程 `p=0.7`、後半程 `1.0`），在 `W4A8+W8IO` 下 **PSNR 與 SSIM 雙雙反超 FP32**。 |
-| **PyTorch 2.11 相容與匯出** | 🏆 **部署鏈完整**：補 3 行 `torchao.quantization.pt2e` 相容層即可在 PyTorch 2.11 + CUDA 13 運行，並內建 **`export_onnx(uint4_int4_flag=True)` 原生 INT4 ONNX QDQ 匯出**。 | 原版 FX repo 停留在舊版 PyTorch（1.13–2.1），但核心演算法極輕量，可直接移植至 PyTorch 2.11 進行高品質 4-bit QAT 訓練。 |
+| **PyTorch 2.11 相容與匯出** | 🏆 **部署鏈完整**：補 3 行 `torchao.quantization.pt2e` 相容層即可在 PyTorch 2.11 + CUDA 13 運行，並內建 **`export_onnx(uint4_int4_flag=True)` 原生 INT4 ONNX QDQ 匯出**。<br>⚠️ **實測 `quark.onnx 0.11.2` 限制**：雖然 `quark.onnx` 內建 `AdaRound` / `AdaQuant`（`FastFinetune`），但實測傳入 `QInt4` 會直接報錯 **`Fast finetune does not support int4 or uint4`**（僅支援 8-bit/16-bit），且 `quark.onnx` 一般 PTQ 對 `Conv` 傳入 `QInt4` 甚至會靜默退回 `INT8(27)`！因此 **CNN 真 `8a4w` 必須走 `quark.torch` 而非 `quark.onnx`**。 | 原版 FX repo 停留在舊版 PyTorch（1.13–2.1），但核心演算法極輕量，可直接移植至 PyTorch 2.11 進行高品質 4-bit QAT 訓練。 |
 
 ---
 

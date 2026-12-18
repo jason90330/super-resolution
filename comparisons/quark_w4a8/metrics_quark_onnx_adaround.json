@@ -1,0 +1,19 @@
+{
+  "quark_onnx_all_w4a8_ptq": {
+    "clean_psnr": 32.44,
+    "clean_ssim": 0.891,
+    "deg_psnr": 31.3,
+    "deg_ssim": 0.8644,
+    "quant_sec": 0.4,
+    "onnx_path": "/home/jason/Project/SuperResolution/runs/quark_onnx_w4a8_l8_sr/quark_onnx_all_w4a8_ptq.onnx"
+  },
+  "quark_onnx_all_w4a8_adaround": {
+    "error": "Fast finetune does not support int4 or uint4."
+  },
+  "quark_onnx_all_w4a8_adaquant": {
+    "error": "Fast finetune does not support int4 or uint4."
+  },
+  "quark_onnx_w4a8_w8io_adaquant": {
+    "error": "Fast finetune does not support int4 or uint4."
+  }
+}
