@@ -1,0 +1,48 @@
+{
+  "l8_sr": {
+    "mqbench_lsq_all_w4a8_ptq": {
+      "clean_psnr": 30.81,
+      "clean_ssim": 0.8844,
+      "deg_psnr": 29.92,
+      "deg_ssim": 0.8614
+    },
+    "mqbench_lsq_all_w4a8_qat": {
+      "clean_psnr": 27.79,
+      "clean_ssim": 0.7225,
+      "deg_psnr": 27.19,
+      "deg_ssim": 0.7019
+    },
+    "mqbench_lsq_w4a8_w8io_ptq": {
+      "clean_psnr": 32.74,
+      "clean_ssim": 0.8952,
+      "deg_psnr": 31.69,
+      "deg_ssim": 0.8729
+    },
+    "mqbench_lsq_w4a8_w8io_qat": {
+      "clean_psnr": 32.95,
+      "clean_ssim": 0.9076,
+      "deg_psnr": 31.7,
+      "deg_ssim": 0.8818
+    }
+  },
+  "postnet_v5_ms": {
+    "mqbench_lsq_all_w4a8_qat": {
+      "day_fog": {
+        "psnr": 18.86,
+        "ssim": 0.8562
+      },
+      "night_mist": {
+        "psnr": 22.44,
+        "ssim": 0.8512
+      },
+      "battle_smoke": {
+        "psnr": 20.39,
+        "ssim": 0.8706
+      },
+      "clear": {
+        "psnr": 29.28,
+        "ssim": 0.9728
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "l8_sr": {
+    "model": "L8_deblur_denoise_sharp (EdgeSRNet exp0_baseline)",
+    "params": 13964,
+    "quant_config": "AMD Quark 0.11.2 | W4A8 (INT4 per-channel sym ch_axis=0, INT8 per-tensor asym static)",
+    "fp32": {
+      "clean_psnr": 32.44,
+      "clean_ssim": 0.9045,
+      "deg_psnr": 31.25,
+      "deg_ssim": 0.8804
+    },
+    "quark_w4a8_ptq": {
+      "clean_psnr": 26.86,
+      "clean_ssim": 0.8726,
+      "deg_psnr": 26.43,
+      "deg_ssim": 0.8511
+    },
+    "quark_w4a8_qat": {
+      "clean_psnr": 31.91,
+      "clean_ssim": 0.8895,
+      "deg_psnr": 30.86,
+      "deg_ssim": 0.8621
+    },
+    "onnx_files": [
+      "/home/jason/Project/SuperResolution/runs/quark_w4a8_l8_sr/onnx/quark_model.onnx"
+    ]
+  },
+  "postnet_v5_ms": {
+    "model": "PostNet v5-MS (MultiScaleAffineDefogHead)",
+    "params": 3412,
+    "quant_config": "AMD Quark 0.11.2 | W4A8 (INT4 per-channel sym ch_axis=0, INT8 per-tensor asym static)",
+    "fp32": {
+      "day_fog": {
+        "psnr": 18.74,
+        "ssim": 0.8562
+      },
+      "night_mist": {
+        "psnr": 22.37,
+        "ssim": 0.8592
+      },
+      "battle_smoke": {
+        "psnr": 20.38,
+        "ssim": 0.8715
+      },
+      "clear": {
+        "psnr": 30.64,
+        "ssim": 0.9756
+      }
+    },
+    "quark_w4a8_ptq": {
+      "day_fog": {
+        "psnr": 18.79,
+        "ssim": 0.8449
+      },
+      "night_mist": {
+        "psnr": 22.26,
+        "ssim": 0.8471
+      },
+      "battle_smoke": {
+        "psnr": 18.96,
+        "ssim": 0.8298
+      },
+      "clear": {
+        "psnr": 26.55,
+        "ssim": 0.9601
+      }
+    },
+    "quark_w4a8_qat": {
+      "day_fog": {
+        "psnr": 18.74,
+        "ssim": 0.8561
+      },
+      "night_mist": {
+        "psnr": 22.12,
+        "ssim": 0.857
+      },
+      "battle_smoke": {
+        "psnr": 20.42,
+        "ssim": 0.8737
+      },
+      "clear": {
+        "psnr": 28.95,
+        "ssim": 0.9741
+      }
+    },
+    "onnx_files": [
+      "/home/jason/Project/SuperResolution/runs/quark_w4a8_postnet_v5_ms/onnx/quark_model.onnx"
+    ]
+  }
+}

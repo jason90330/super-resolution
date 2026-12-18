@@ -1,0 +1,84 @@
+{
+  "l8_sr": {
+    "fp32_ov8": {
+      "clean_psnr": 32.4,
+      "clean_ssim": 0.9042,
+      "deg_psnr": 31.21,
+      "deg_ssim": 0.8807
+    },
+    "all_w4a8_v2_ov0": {
+      "clean_psnr": 32.18,
+      "clean_ssim": 0.8915,
+      "deg_psnr": 31.04,
+      "deg_ssim": 0.8622
+    },
+    "all_w4a8_v2_ov8": {
+      "clean_psnr": 32.26,
+      "clean_ssim": 0.8944,
+      "deg_psnr": 31.1,
+      "deg_ssim": 0.8652
+    },
+    "w4a8_w8io_ov8": {
+      "clean_psnr": 32.64,
+      "clean_ssim": 0.9006,
+      "deg_psnr": 31.42,
+      "deg_ssim": 0.8716
+    }
+  },
+  "postnet_v5_ms": {
+    "fp32": {
+      "day_fog": {
+        "psnr": 18.74,
+        "ssim": 0.8562
+      },
+      "night_mist": {
+        "psnr": 22.37,
+        "ssim": 0.8592
+      },
+      "battle_smoke": {
+        "psnr": 20.38,
+        "ssim": 0.8715
+      },
+      "clear": {
+        "psnr": 30.64,
+        "ssim": 0.9756
+      }
+    },
+    "all_w4a8_v2": {
+      "day_fog": {
+        "psnr": 18.73,
+        "ssim": 0.8556
+      },
+      "night_mist": {
+        "psnr": 22.11,
+        "ssim": 0.8554
+      },
+      "battle_smoke": {
+        "psnr": 20.37,
+        "ssim": 0.8719
+      },
+      "clear": {
+        "psnr": 29.25,
+        "ssim": 0.974
+      }
+    },
+    "w4a8_w8head": {
+      "day_fog": {
+        "psnr": 18.72,
+        "ssim": 0.8553
+      },
+      "night_mist": {
+        "psnr": 22.42,
+        "ssim": 0.8582
+      },
+      "battle_smoke": {
+        "psnr": 20.45,
+        "ssim": 0.8738
+      },
+      "clear": {
+        "psnr": 29.34,
+        "ssim": 0.9728
+      }
+    }
+  }
+}
