@@ -1,0 +1,27 @@
+{
+  "params": 2243,
+  "bfs_peak_tcm_kb": 448,
+  "train_sec": 265.9,
+  "defog_only": {
+    "day_fog": {
+      "psnr": 18.27,
+      "ssim": 0.8435
+    },
+    "night_mist": {
+      "psnr": 21.51,
+      "ssim": 0.8373
+    },
+    "battle_smoke": {
+      "psnr": 20.49,
+      "ssim": 0.8636
+    },
+    "clear": {
+      "psnr": 28.83,
+      "ssim": 0.9784
+    }
+  },
+  "joint_defog_plus_tone_vs_v4_gt": {
+    "psnr": 20.96,
+    "ssim": 0.8096
+  }
+}

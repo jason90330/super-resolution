@@ -1,0 +1,30 @@
+{
+  "params": 4080,
+  "train_sec": 162.0,
+  "defog_only": {
+    "day_fog": {
+      "psnr": 17.1,
+      "ssim": 0.7447
+    },
+    "night_mist": {
+      "psnr": 22.61,
+      "ssim": 0.8743
+    },
+    "battle_smoke": {
+      "psnr": 18.88,
+      "ssim": 0.7641
+    },
+    "clear": {
+      "psnr": 29.32,
+      "ssim": 0.9732
+    }
+  },
+  "tone_only_vs_postnet_v4_teacher": {
+    "psnr": 31.2,
+    "ssim": 0.9586
+  },
+  "joint_defog_plus_tone_vs_v4_gt": {
+    "psnr": 20.75,
+    "ssim": 0.7446
+  }
+}

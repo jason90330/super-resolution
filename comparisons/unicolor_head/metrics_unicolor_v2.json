@@ -1,0 +1,31 @@
+{
+  "params": 5323,
+  "train_sec": 210.9,
+  "identity_max_diff": 0.0,
+  "defog_only": {
+    "day_fog": {
+      "psnr": 17.57,
+      "ssim": 0.8214
+    },
+    "night_mist": {
+      "psnr": 21.81,
+      "ssim": 0.8399
+    },
+    "battle_smoke": {
+      "psnr": 20.01,
+      "ssim": 0.8491
+    },
+    "clear": {
+      "psnr": 28.69,
+      "ssim": 0.9787
+    }
+  },
+  "tone_only_vs_postnet_v4_teacher": {
+    "psnr": 24.41,
+    "ssim": 0.9284
+  },
+  "joint_defog_plus_tone_vs_v4_gt": {
+    "psnr": 20.66,
+    "ssim": 0.8036
+  }
+}

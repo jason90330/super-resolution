@@ -13,20 +13,19 @@ Edge Tile-Based 2× Super-Resolution Backbone (`128×128` tile, INT8, `< 768 KB`
 
 ## Architecture & Per-Layer Dimensions (Input = `128×128×3`)
 
-End-to-end edge pipeline combining **2× SR Backbone (`L8`)** + **Optional Game Defog (`PostNet v5-MS`)** + **Local Enhance (`PostNet v4`)** with `8px Halo Overlap` tiling:
+Finalized edge NPU pipeline combining **Stage 1: 2× SR Backbone (`EdgeSRNet L8`, `W4A8+W8IO`)** + **Stage 2: Serial Subpixel `UniColor-MS v2` (`8,309` params, 5 independent runtime knobs `(defog, gamma, sat, contrast, local)` with bit-exact identity at `(0,1,1,1,0)`, ZERO `256²` ops, BFS Peak TCM = `448 KB < 768 KB`)** with `8px Halo Overlap` tiling:
 
 ```mermaid
 flowchart TD
-    IN["Input LR Tile<br/>128×128×3 (UINT8)"]
+    IN["Input LR Tile<br/>128×128×3 (UINT8, 48 KB)"]
 
-    subgraph SR["1. 2× SR Backbone: EdgeSRNet (L8 / exp0_baseline, 13,964 params)"]
+    subgraph SR["Stage 1: 2× SR Backbone — EdgeSRNet L8 (13,964 params, BFS Peak = 448 KB)"]
         direction TB
-        NEAR["conv_near: DWConv 3×3 (g=3) [W8A8]<br/>128×128×3 → 128×128×12"]
-        B0["Block 0 (SPABV2) [W4A8]<br/>conv1 3×3 (3→8)+ReLU → base (128×128×8)<br/>conv2 3×3 (8→8)+ReLU → conv3 3×3 (8→8)<br/>Add(base, f3) → 128×128×8"]
-        B17["Blocks 1 ~ 7 (7× SPABV2) [W4A8]<br/>每塊: conv1 3×3 (8→8)+ReLU<br/>→ conv2 3×3 (8→8)+ReLU → conv3 3×3 (8→8)<br/>→ Add(x, f3) → 128×128×8"]
-        FUS["fusion (DWPW) [W8A8]<br/>DWConv 3×3 (8→8, g=8) → 128×128×8<br/>PWConv 1×1 (8→12) → 128×128×12"]
-        ADD_SR["Add (near + deep)<br/>128×128×12"]
-        PS["PixelShuffle (r=2)<br/>128×128×12 → 256×256×3"]
+        NEAR["conv_near: DWConv 3×3 (g=3) [W8A8]<br/>128×128×3 → 128×128×12 (192 KB)"]
+        B0["Block 0 (SPABV2) [W4A8]<br/>conv1 3×3 (3→8)+ReLU → conv2/3 3×3 (8→8) + Add<br/>128×128×8 (128 KB)"]
+        B17["Blocks 1 ~ 7 (7× SPABV2) [W4A8]<br/>每塊 3× Conv 3×3 (8→8) + 2× ReLU + Add<br/>128×128×8 (128 KB)"]
+        FUS["fusion (DWPW) [W8A8]<br/>DW 3×3 (8→8) → PW 1×1 (8→12)<br/>128×128×12 (192 KB)"]
+        ADD_SR["Add (near + deep) → y_sub<br/>128×128×12 (192 KB)<br/>※ 此刻 LR 與 SR 中間 Buffer 全部釋放！"]
     end
 
     IN --> NEAR
@@ -35,52 +34,31 @@ flowchart TD
     B17 --> FUS
     NEAR --> ADD_SR
     FUS --> ADD_SR
-    ADD_SR --> PS
 
-    subgraph DEFOG["2. PostNet v5-MS: Multi-Scale Affine Defog (3,412 params, 可選去霧)"]
+    subgraph UNI["Stage 2: Serial Subpixel UniColor-MS v2 (8,309 params, BFS Peak = 448 KB)"]
         direction TB
-        DC["Dark Channel (0 params)<br/>min_c + MinPool 5×5 → 128×128×1"]
-        CAT4["Concat(LR, dark)<br/>128×128×4"]
-        LOC["local_in: Conv 3×3 (4→12)+ReLU [W4A8]<br/>128×128×12"]
-        DS4["AvgPool 4×4 (stride=4)<br/>32×32×12"]
-        CTX["ctx1+ctx2: 2× Conv 3×3 (12→12)+ReLU [W4A8]<br/>32×32×12 → Bilinear 4× → 128×128×12"]
-        FUSE_D["Concat 128×128×24 → fuse 1×1 (24→12)+ReLU [W4A8]<br/>→ head 1×1 (12→4, Zero-Init) [W8A8] → 128×128×4"]
-        SM_D["Pad(edge,2) + AvgPool 5×5 → Bilinear 2×<br/>a: 256×256×1, b_BGR: 256×256×3"]
-        AFF_D["Affine: clamp(a · SR + b_BGR, 0, 1)<br/>256×256×3"]
+        M128["Subpixel Mean + DarkChannel (0 params)<br/>m_128 (128²×3) + min_c/MinPool5×5 (128²×1) → 128×128×4"]
+        LOC["local_in: Conv 3×3 (4→8)+ReLU<br/>128×128×8 (128 KB)"]
+        CTX["32×32 Context (24 KB) + GlobalAvgPool (24 B)<br/>AvgPool4 → Conv3×3(8→24) + Global1×1(24→24)<br/>→ Conv3×3(24→24) → Conv1×1(24→8) → Bilinear 4× (128²×8)"]
+        FUSE_U["Concat 128²×16 → fuse 1×1 (16→8)+ReLU<br/>head_defog (8→4, AvgPool3×3) + head_local (8→8→1, AvgPool5×5)"]
+        COMP["5-Knob Multiplicative Subpixel Fusion (128×128×12)<br/>(defog, gamma, local) Affine → (sat, contrast) Rec.601 3×3<br/>※ (0, 1, 1, 1, 0) 位元級直通 Identity！"]
     end
 
-    IN --> DC
-    IN --> CAT4
-    DC --> CAT4
-    CAT4 --> LOC
-    LOC --> DS4
-    DS4 --> CTX
-    LOC --> FUSE_D
-    CTX --> FUSE_D
-    FUSE_D --> SM_D
-    PS --> AFF_D
-    SM_D --> AFF_D
+    PS["PixelShuffle (r=2) — 唯一 256² 算子<br/>Final Output: 256×256×3 (192 KB)"]
 
-    subgraph POST4["3. PostNet v4: LocalEnhance (GlobalTone + LocalGainHead, 117 params)"]
-        direction TB
-        GTC["GlobalToneChain (3 frozen params)<br/>2× Zero-DCE Curve → Rec.601 Luma 1×1 (3→1)<br/>OptA Algebraic Sat+Contrast → 256×256×3"]
-        L1["local_s: Conv 3×3 (3→4)+ReLU [fast128]<br/>128×128×3 → 128×128×4"]
-        L2["local_g: Conv 1×1 (4→1, Zero-Init)<br/>128×128×4 → 128×128×1"]
-        SM_L["v3 Guardrail: Pad(edge,2) + AvgPool 5×5<br/>→ Bilinear 2× → gain: 256×256×1"]
-        MUL_L["Multiply: clamp(y_tone · gain, 0, 1)<br/>Final Output: 256×256×3"]
-    end
-
-    AFF_D --> GTC
-    IN --> L1
-    L1 --> L2
-    L2 --> SM_L
-    GTC --> MUL_L
-    SM_L --> MUL_L
+    ADD_SR -->|"y_sub (192 KB)"| M128
+    ADD_SR -->|"唯一存活殘差 (192 KB)"| COMP
+    M128 --> LOC
+    LOC --> CTX
+    LOC --> FUSE_U
+    CTX --> FUSE_U
+    FUSE_U --> COMP
+    COMP --> PS
 ```
 
 ### Per-Layer Dimensions (`128×128×3` Input, NHWC)
 
-1. **SR Backbone (`EdgeSRNet L8`, `13,964` params)**
+1. **Stage 1: SR Backbone (`EdgeSRNet L8`, `13,964` params, BFS Peak = `448 KB`)**
 
 | Layer | Spec (`k / s / p / g`) | Input Dim | Output Dim | Params | Quant |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -89,28 +67,19 @@ flowchart TD
 | `blocks.1 ~ 7` *(7× SPABV2)* | 每塊 `3× Conv 3×3 (8→8)` + `2× ReLU` + `Add(x, f3)` | `128×128×8` | `128×128×8` | `12,264` | **W4A8** |
 | `fusion.0` *(DW)* | `DWConv 3×3, s=1, p=1, g=8` | `128×128×8` | `128×128×8` | `80` | **W8A8** |
 | `fusion.1` *(PW)* | `Conv 1×1, s=1, p=0` | `128×128×8` | `128×128×12` | `108` | **W8A8** |
-| `Add + PixelShuffle(2)` | `near + deep` → `DepthToSpace(r=2)` | `128×128×12` | **`256×256×3`** | `0` | **INT8** |
+| `Add(near, deep)` | 輸出 `y_sub`（進入 Stage 2） | `128×128×12` | **`128×128×12`** | `0` | **INT8** |
 
-2. **PostNet v5-MS (`MultiScaleAffineDefogHead`, `3,412` params, 可選去霧)**
+2. **Stage 2: Unified Color Enhancer (`UniColor-MS v2`, `8,309` params, BFS Peak = `448 KB`)**
 
-| Layer | Spec | Input Dim | Output Dim | Params | Quant |
+| Layer | Spec | Input Dim | Output Dim | Params | Buffer |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| `DarkChannel + Concat` | `min_c + MinPool 5×5` + `Concat(LR)` | `128×128×3` | `128×128×4` | `0` | — |
-| `local_in + ReLU` | `Conv 3×3 (4→12)` | `128×128×4` | `128×128×12` | `444` | **W4A8** |
-| `AvgPool(4) → ctx1 → ctx2` | `AvgPool 4×4` → `2× Conv 3×3 (12→12)+ReLU` | `128×128×12` | `32×32×12` | `2,616` | **W4A8** |
-| `Bilinear 4× + Concat` | `32²→128²` 拼接 `local_in` | `32×32×12 + 128×128×12` | `128×128×24` | `0` | — |
-| `fuse + ReLU` | `Conv 1×1 (24→12)` | `128×128×24` | `128×128×12` | `300` | **W4A8** |
-| `head` *(Zero-Init)* | `Conv 1×1 (12→4)` *(1ch `Δa` + 3ch `Δb_BGR`)* | `128×128×12` | `128×128×4` | `52` | **W8A8** |
-| `AvgPool 5×5 → Bilinear 2× → Affine` | `clamp(a · SR + b_BGR, 0, 1)` | `256×256×3 + 128×128×4` | **`256×256×3`** | `0` | — |
-
-3. **PostNet v4 (`LocalEnhancePostNet`, `117` params)**
-
-| Layer | Spec | Input Dim | Output Dim | Params |
-| :--- | :--- | :---: | :---: | :---: |
-| `GlobalToneChain` | `2× Zero-DCE` + 靜態 `luma_conv 1×1 (3→1)` + `OptA` | `256×256×3` | `256×256×3` | `3` *(frozen)* |
-| `local_s + ReLU` *(fast128)* | `Conv 3×3 (3→4), s=1, p=1` | `128×128×3` | `128×128×4` | `112` |
-| `local_g` *(Zero-Init)* | `Conv 1×1 (4→1), s=1, p=0` | `128×128×4` | `128×128×1` | `5` |
-| `AvgPool 5×5 → Bilinear 2× → Mul` | `v3 Guardrail` + `clamp(y_tone · gain, 0, 1)` | `256×256×3 + 128×128×1` | **`256×256×3`** | `0` |
+| `Mean + DarkChannel` | Subpixel mean + `min_c/MinPool 5×5` | `128×128×12` | `128×128×4` | `0` | `64 KB` |
+| `local_in + ReLU` | `Conv 3×3 (4→8)` | `128×128×4` | `128×128×8` | `296` | `128 KB` |
+| `AvgPool(4) → ctx1` | `AvgPool 4×4` → `Conv 3×3 (8→24)+ReLU` | `128×128×8` | `32×32×24` | `1,752` | `24 KB` |
+| `GlobalAvgPool → ctx_glob` | `AdaptiveAvgPool(1)` → `Conv 1×1 (24→24)+ReLU` | `32×32×24` | `1×1×24` | `600` | `24 B` |
+| `ctx2 → ctx_proj → Bilinear 4×` | `Conv 3×3 (24→24)` → `Conv 1×1 (24→8)` → `4× Up` | `32×32×24` | `128×128×8` | `5,408` | `128 KB` |
+| `fuse + head_defog + head_local` | `Conv 1×1 (16→8)` → `4ch Defog` + `1ch Local` | `128×128×16` | `128×128×5` | `253` | `80 KB` |
+| `5-Knob Subpixel + PixelShuffle(2)` | `(defog, gamma, sat, contrast, local)` → `DepthToSpace(2)` | `128×128×12` | **`256×256×3`** | `0` | `192 KB` |
 
 ## Demo & Test Video References
 
@@ -128,5 +97,5 @@ flowchart TD
 - `src/post_net.py`: `GlobalToneChain` (`OptA_Algebraic`), 117-param `LocalGainHead` (`std256` / `fast128`, `ReLU`, v3 `Pad(edge)+AvgPool 5×5`), and Guided Filter teacher.
 - `src/train.py`, `src/run_ablation.py`, `src/train_phase2.py`, `src/train_postnet.py`: Training, QAT, DF2K + CutBlur + EMA + FAKD distillation, and PostNet distillation pipelines.
 - `src/eval_benchmarks.py`, `src/eval_dark_detail.py`, `src/eval_global_tone_opt.py`, `src/compare_v3_vs_v4.py`: Evaluation & visual comparison scripts.
-- `src/gen_defog_dataset.py`, `src/train_postnet_defog.py`, `src/train_postnet_defog_ms.py`: Depth-guided volumetric game fog synthesis & `PostNet v5 / v5-MS` defog training/evaluation.
+- `src/gen_defog_dataset.py`, `src/train_postnet_defog.py`, `src/train_postnet_defog_ms.py`, `src/train_unicolor_ms_v2.py`: Depth-guided volumetric game fog synthesis, `PostNet v5 / v5-MS`, and finalized BFS-friendly `UniColor-MS v2` (5-knob unified subpixel post-processing).
 - `src/quant_quark_w4a8.py`, `src/eval_quark_w4a8_fix.py`, `src/quant_mqbench_lsq_w4a8.py`, `src/export_mqbench_to_onnx_qdq.py`: AMD Quark vs MQBench-LSQ `8a4w per-channel` quantization & true ONNX opset-21 `TensorProto.INT4` QDQ export.
