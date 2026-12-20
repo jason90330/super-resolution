@@ -100,6 +100,16 @@ flowchart TD
   - **日間／一般清晰畫面**：`(defog=0.0, gamma=1.00, sat=1.12, contrast=1.02, local=0.00)`（亮景勿同時開 `gamma<1` 與 `local>0`）。
   - **夜戰／暗場遊戲**（Sniper Elite 5 / Tarkov）：`(defog=0.5~0.7, gamma=0.88, sat=1.18, contrast=1.05, local=0.5)`。
 
+### `PixelShuffle` 搬到最後面：訓練方式與算子原理
+
+1. **Stage 1 SR 與 Stage 2 訓練完全獨立、不需改動（既有權重免重訓）**：
+   - **訓練 Stage 1 SR（`EdgeSRNet`）**：照常保留結尾的 `self.pixel_shuffle(near + deep)` 輸出 `256×256×3` 與 HR Ground Truth 算 Loss，已訓好＆量化的 `L8 W4A8` checkpoint 完全不用重訓。
+   - **訓練 Stage 2（`UniColor`）**：獨立輸入 `256×256×3`，開頭先以 `pixel_unshuffle(2)` 折成 `128×128×12` 進入 `forward_subpixel()`，結尾再以 `pixel_shuffle(2)` 轉回 `256×256×3` 算 Loss。
+   - **合併部署／匯出 ONNX 時對消**：Stage 1 結尾的 `PixelShuffle(2)` 與 Stage 2 開頭的 `PixelUnshuffle(2)` 互為反運算（`PixelUnshuffle(PixelShuffle(y_sub)) === y_sub`），部署時直接對消移除，**位元級 0 誤差**，只保留最尾端那唯一一次 `PixelShuffle(2)`。
+2. **`PixelShuffle` 是什麼 Component？**
+   - 它**沒有權重、也沒有任何加減乘除（`0 Params`、`0 MACs`）**，在 ONNX 中對應標準算子 **`DepthToSpace`（`blocksize = 2`）**，純粹是**資料排布重組（Reshape + Transpose）**。
+   - 在 `y_sub (128×128×12)` 中，每個 `(y, x)` 的 `12` 個通道即為目標 `256×256` 中對應的 `2×2` 子像素 × 3 色（PyTorch 預設 `CRD` 順序：`0..3 = B`, `4..7 = G`, `8..11 = R`）；`PixelShuffle(2)` 透過硬體 DMA／Data-Mover 直接把深度維度攤平排回空間的 `2×2` 格子（`128×128×12 → 256×256×3`），不消耗 MAC 陣列算力。
+
 ---
 
 ## 四、Option B（預設版）逐層 Dimension、參數量與 BFS Live TCM 精算表
