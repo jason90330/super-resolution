@@ -8,13 +8,13 @@ Edge Tile-Based 2× Super-Resolution Backbone (`128×128` tile, INT8, `< 768 KB`
 - **[postnet_survey_expr.md](postnet_survey_expr.md)**: Auto Light-Up / Light-Down & Exposure Correction survey (Zero-DCE, CUDI, Retinex, MSEC, LCDP, HDRNet), Tile-based decoupling architecture, `LocalEnhance PostNet` v3/v4 (`fast128 + ReLU`, `gain_max=2.20`) dark-scene evaluations, and bit-exact `256²×3` Global Tone Chain optimizations (`OptA` / `OptC1` / `OptC2`).
 - **[loss_target_survey_expr.md](loss_target_survey_expr.md)**: Phase 3 Teacher showdown (`4xNomos8kDAT` / `Real-HAT-GAN` / `HR-Refined`), `exp0_baseline`-anchored `L0 ~ L8` loss/target/degradation ablations, and NR-IQA (`CLIPIQA` / `CLIPIQA+` / Google `YouTube UVQ 1.5`) evaluations.
 - **[data_generation.md](data_generation.md)**: Custom synthetic datasets (`AA_Synth` v1 → `AA_Synth_v2` Linear-Light SDF → `AA_Synth_v3` Real-Textured Occlusion & Dark-on-Dark → `Defog_Synth` Depth-Anything-V2 + Perlin volumetric game fog).
-- **[postnet_defoggy_survey.md](postnet_defoggy_survey.md)**: Game Defogging / Dehazing survey (ASM, AOD-Net, DehazeFormer, MixDehazeNet, SGDN, CoA), `Depth-Anything-V2` + Perlin volumetric fog synthesis (`data/Defog_Synth/`), and `PostNet v5` / `PostNet v5-MS` / `UniColor-MS v2` benchmarks.
-- **[unicolor_ms_v2_design.md](unicolor_ms_v2_design.md)**: Deep-dive design specification of **Stage 2 `UniColor-MS v2`** (`8,309` params, BFS Peak TCM `448 KB`, Subpixel-Space algebra, 5-knob bit-exact identity, 2-stage decoupled training, and Frame-Global multi-tile deployment rules).
+- **[postnet_defoggy_survey.md](postnet_defoggy_survey.md)**: Game Defogging / Dehazing literature survey (ASM, AOD-Net, DehazeFormer, MixDehazeNet, SGDN, CoA), `Depth-Anything-V2` + Perlin volumetric fog synthesis (`data/Defog_Synth/`), and early `PostNet v5 / v5-MS` vs `DCP` benchmarks.
+- **[unicolor_ms_v2_design.md](unicolor_ms_v2_design.md)**: **Single Source of Truth for Stage 2 Unified Color Post-Processing** — 5-block Subpixel pipeline (**Defog + Gamma + Local + Saturation + Contrast**, BFS Peak TCM `448 KB`, bit-exact `(0,1,1,1,0)` identity), featuring **Option B (`UniColor-NoGlobal-Lite`, `2,873` params, tile-independent default)** and **Option A (`UniColor-MS v2 + Shared g_ctx`, `8,309` params, preserved for comparison)**.
 - **[quantization_w4a8_survey.md](quantization_w4a8_survey.md)**: `8a4w per-channel` quantization benchmarks (**AMD Quark `0.11.2`** vs **MQBench `LSQ+ + Per-Channel MSE + QDrop`**), `overlap=8` tile seam elimination, `W4A8+W8IO` mixed-precision guardrail on DIV2K & Urban100 (100 imgs), and true ONNX opset-21 `TensorProto.INT4` QDQ export.
 
 ## Architecture & Per-Layer Dimensions (Input = `128×128×3`)
 
-Finalized edge NPU pipeline combining **Stage 1: 2× SR Backbone (`EdgeSRNet L8`, `W4A8+W8IO`)** + **Stage 2: Serial Subpixel `UniColor-MS v2` (`8,309` params, 5 independent runtime knobs `(defog, gamma, sat, contrast, local)` with bit-exact identity at `(0,1,1,1,0)`, ZERO `256²` ops, BFS Peak TCM = `448 KB < 768 KB`)** with `8px Halo Overlap` tiling:
+Finalized edge NPU pipeline combining **Stage 1: 2× SR Backbone (`EdgeSRNet L8`, `W4A8+W8IO`, `13,964` params)** + **Stage 2: Serial Subpixel `UniColor-NoGlobal-Lite` (Option B default, `2,873` params / INT4 `1.40 KB`, 100% tile-independent without `g_ctx`, 5 independent runtime knobs `(defog, gamma, sat, contrast, local)` with bit-exact identity at `(0,1,1,1,0)`, ZERO `256²` ops, BFS Peak TCM = `448 KB < 768 KB`)** with `8px Halo Overlap` tiling *(Option A `UniColor-MS v2 + Shared g_ctx` preserved in [`unicolor_ms_v2_design.md`](unicolor_ms_v2_design.md))*:
 
 ```mermaid
 flowchart TD
@@ -36,25 +36,26 @@ flowchart TD
     NEAR --> ADD_SR
     FUS --> ADD_SR
 
-    subgraph UNI["Stage 2: Serial Subpixel UniColor-MS v2 (8,309 params, BFS Peak = 448 KB)"]
+    subgraph UNI["Stage 2: Option B Default — UniColor-NoGlobal-Lite (2,873 params, BFS Peak = 448 KB, 免 g_ctx)"]
         direction TB
-        M128["Subpixel Mean + DarkChannel (0 params)<br/>m_128 (128²×3) + min_c/MinPool5×5 (128²×1) → 128×128×4"]
-        LOC["local_in: Conv 3×3 (4→8)+ReLU<br/>128×128×8 (128 KB)"]
-        CTX["32×32 Context (24 KB) + GlobalAvgPool (24 B)<br/>AvgPool4 → Conv3×3(8→24) + Global1×1(24→24)<br/>→ Conv3×3(24→24) → Conv1×1(24→8) → Bilinear 4× (128²×8)"]
-        FUSE_U["Concat 128²×16 → fuse 1×1 (16→8)+ReLU<br/>head_defog (8→4, AvgPool3×3) + head_local (8→8→1, AvgPool5×5)"]
-        COMP["5-Knob Multiplicative Subpixel Fusion (128×128×12)<br/>(defog, gamma, local) Affine → (sat, contrast) Rec.601 3×3<br/>※ (0, 1, 1, 1, 0) 位元級直通 Identity！"]
+        S1["Step 1 Defoggy (2,756p): m_128 + DarkChannel → 128²×8 & 32²×12 (無 g_ctx)<br/>→ fuse 1×1 + head_defog (AvgPool5×5) → a1, b1 & 去霧縮圖 m1 (128²×3)"]
+        S2["Step 2 Gamma (0p): m1 → Zero-DCE 2-iter → g_gamma (128²×3)"]
+        S3["Step 3 Local Enhance (117p, PostNet v4): m1 → Conv3×3(3→4)→1×1(4→1)+AvgPool5×5 → g_loc"]
+        S4["Step 4 Subpixel 乘法複合 (0p): A=g_loc·g_gamma·a1, B=g_loc·g_gamma·b1 → y1 (128²×12)"]
+        S5["Step 5 Sat + Contrast (0p): y1 逐像素 Rec.601 摺疊 → y_enh (128²×12)<br/>※ (0, 1, 1, 1, 0) 位元級直通 Identity！"]
+        S1 --> S2
+        S1 --> S3
+        S1 --> S4
+        S2 --> S4
+        S3 --> S4
+        S4 --> S5
     end
 
     PS["PixelShuffle (r=2) — 唯一 256² 算子<br/>Final Output: 256×256×3 (192 KB)"]
 
-    ADD_SR -->|"y_sub (192 KB)"| M128
-    ADD_SR -->|"唯一存活殘差 (192 KB)"| COMP
-    M128 --> LOC
-    LOC --> CTX
-    LOC --> FUSE_U
-    CTX --> FUSE_U
-    FUSE_U --> COMP
-    COMP --> PS
+    ADD_SR -->|"y_sub (192 KB)"| S1
+    ADD_SR -->|"唯一存活殘差 (192 KB)"| S4
+    S5 --> PS
 ```
 
 ### Per-Layer Dimensions (`128×128×3` Input, NHWC)
