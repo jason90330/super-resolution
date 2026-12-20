@@ -171,26 +171,63 @@ flowchart TD
 
 ---
 
-## 五、演進歷程與實測總表
+## 五、雙實作路線選型與 4-Tile 消融實測（Option B 預設免 `g_ctx` vs Option A 保留復現版）
 
-### 1. 架構演進對照（100 張 `Defog_Synth/val` + 硬體指標）
+經過完整的 4-Tile（`2×2` ROI, `overlap=8` LR）與 12-Tile DIV2K 消融實測，本專案同時保留兩套完全共享 `128×128×12` Subpixel 框架與 **`448 KB` BFS Peak TCM** 的 Stage 2 實作：
 
-| 版本 | 參數量 (INT4) | BFS Peak TCM | `256²` 讀寫 | `NIGHT_MIST` | `BATTLE_SMOKE` | `CLEAR` 保底 | `DAY_FOG` | 後處理 CPU-1T |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **舊版 3 套並聯** *(v5-MS + GlobalTone + v4)* | `3,532` (`1.72 KB`) | `~920 KB` ❌ | 6 次 | `22.37 dB` | `20.38 dB` | `30.64 dB` | **`18.74 dB`** | `6.72 ms` |
-| `UniColor v1` *(32² 單鏈加法)* | `4,080` (`2.0 KB`) | `288 KB` ✅ | 0 次 | `22.61 dB` | `18.88 dB` | `29.32 dB` | `17.10 dB` | — |
-| `UniColor v2` *(64² 乘法+5旋鈕)* | `5,323` (`2.6 KB`) | `288 KB` ✅ | 0 次 | `21.81 dB` | `20.01 dB` | `28.69 dB` | `17.57 dB` | — |
-| `UniColor v3` *(+198p 1×1 去光暈)* | `5,521` (`2.7 KB`) | `336 KB` ✅ | 0 次 | `21.97 dB` | `19.98 dB` | `28.15 dB` | `17.60 dB` | — |
-| `UniColor-MS v1` *(串列 128²/32² 混訓)* | `2,243` (`1.1 KB`) | `448 KB` ✅ | 0 次 | `21.51 dB` | `20.49 dB` | `28.83 dB` | `18.27 dB` | — |
-| **`UniColor-MS v2` 🏆** *(2-Stage+Global+24ch)* | `8,309` (`4.06 KB`) | **`448 KB` ✅** | **0 次** | **`24.05 dB`** | **`21.83 dB`** | **`61.06 dB`** | `17.43 dB` | **`4.63 ms` (-31.1%)** |
+1. **Option B（預設實機部署版 — `UniColor-NoGlobal-Lite`，`2,873` params / INT4 `1.40 KB`，零跨 Tile 狀態）**：
+   - 實作於 [`src/train_unicolor_noglobal_lite.py`](src/train_unicolor_noglobal_lite.py)，權重：`runs/unicolor_noglobal_lite/best_unicolor_noglobal_lite.pt`（另保留 24ch 版 `best_unicolor_noglobal_24ch.pt`）。
+   - **完全移除 `GlobalAvgPool / g_ctx`**，100% Tile 獨立，不需任何跨 Tile 共享或 1-Frame Pipelining；以 `ch_loc=8, ch_ctx=12` + `AvgPool 5×5` Guardrail 取代舊版 `Old v5-MS`（比舊版 `3,532` params 還小 `-18.7%`！）。
+   - **關鍵修復（Serial `m1 → PostNet-v4 117p`）**：原本若將凍結的無 `g_ctx` 去霧特徵 `f` 直接餵給 `local_mid`，會在夜戰中亮區（如 Sniper Elite 5 地板）造成過曝反藍；改為在去霧之後，把去霧後的 `m1 = clamp(a1·m_128 + b1, 0, 1)`（`48 KB`，本來就要給 Gamma 用）**串列**送入經驗證的 `117-param` `PostNet v4` `LocalGainHead`（`Conv3×3(3→4)+ReLU → Conv1×1(4→1) → AvgPool5×5`，執行時 `f` 已釋放，Peak 僅 `368 KB << 448 KB`），**100% 消除地板過曝與暗牆糊化**，與舊版 `Old v5-MS + PostNet v4` 暗場風格完全一致！
+
+2. **Option A（高畫質對照保留版 — `UniColor-MS v2 + Shared g_ctx`，`8,309` params / INT4 `4.06 KB`）**：
+   - 完整保留於 [`src/train_unicolor_ms_v2.py`](src/train_unicolor_ms_v2.py)（訓練）與 [`src/eval_gctx_ablation.py`](src/eval_gctx_ablation.py)（4-Tile / 12-Tile 推論與消融驗證），權重：`runs/unicolor_ms_v2/best_unicolor_ms_v2.pt`。
+   - **核心優勢**：加上 24-Byte 跨 Tile 共用 `g_ctx`（可用 1-Frame Pipelining 零縮圖開銷傳遞）後，剪影白光暈幾乎完全消失（黃昏獵豹 `19.5 → 36.7 dB`）、無霧晴天保底飆升至 **`60.67 dB`**（不會誤傷無霧白色物體）。
+   - **復現指令**：
+     ```bash
+     # 復現 Option A (Shared g_ctx) 訓練
+     python src/train_unicolor_ms_v2.py
+     # 復現 Option A (Shared vs Per-Tile NO-Share vs No-Global) 4-Tile / 12-Tile 消融比較
+     PYTHONPATH=src python src/eval_gctx_ablation.py
+     # 復現 Option B (NoGlobal-Lite 2.8K) 訓練與四方總對比
+     PYTHONPATH=src python src/train_unicolor_noglobal_lite.py
+     PYTHONPATH=src python src/eval_noglobal_final.py
+     ```
+
+### 4-Tile (`2×2` ROI, `overlap=8` LR) 全面對比總表（100 張 `Defog_Synth/val` + CPU-1T 延遲）
+
+| 模型版本 | 參數量 (INT4) | BFS Peak TCM | 需跨 Tile `g_ctx`？ | `DAY_FOG` | `NIGHT_MIST` | `BATTLE_SMOKE` | `CLEAR` 保底 | 4-Tile `seam_mae` | CPU-1T 延遲 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 舊版 3 套並聯 *(Old v5-MS + PostNet v4)* | `3,532` (`1.72 KB`) | `~920 KB` ❌ | ❌ 不需要 | `18.70 dB` | `22.37 dB` | `20.37 dB` | `30.68 dB` | `3.82` | `7.20 ms` |
+| **Option B 預設：`NoGlobal-Lite (12ch+m1)` ✅** | **`2,873` (`1.40 KB`)** | **`448 KB` ✅** | ❌ **不需要** | **`18.73 dB`** | `22.39 dB` | `20.28 dB` | `35.88 dB` | `3.93` | `4.78 ms` (`-33.6%`) |
+| Option B 加寬：`NoGlobal-24ch (24ch+m1)` | `7,745` (`3.78 KB`) | `448 KB` ✅ | ❌ 不需要 | `18.59 dB` | `22.58 dB` | `20.57 dB` | `33.58 dB` | `4.26` | `4.34 ms` (`-39.7%`) |
+| Option A 錯誤示範：`v2 Per-Tile NO-Share` | `8,309` (`4.06 KB`) | `448 KB` ✅ | ❌*(未共用)* | `18.15 dB` | `23.59 dB` | `21.31 dB` | `48.28 dB` | **`10.90` ❌** | `4.25 ms` |
+| **Option A 保留：`v2 Shared g_ctx` 🏆** | `8,309` (`4.06 KB`) | **`448 KB` ✅** | ✅ `24 Bytes` | `17.16 dB` | **`24.00 dB`** | **`21.64 dB`** | **`60.67 dB`** | **`3.23` ✅** | **`4.25 ms` (`-41.0%`)** |
+
+---
+
+## 六、演進歷程與視覺驗證索引
+
+### 1. 架構演進對照（Full `512×512` 100 張 `Defog_Synth/val`）
+
+| 版本 | 參數量 (INT4) | BFS Peak TCM | `256²` 讀寫 | `NIGHT_MIST` | `BATTLE_SMOKE` | `CLEAR` 保底 | `DAY_FOG` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 舊版 3 套並聯 *(v5-MS + GlobalTone + v4)* | `3,532` (`1.72 KB`) | `~920 KB` ❌ | 6 次 | `22.37 dB` | `20.38 dB` | `30.64 dB` | `18.74 dB` |
+| `UniColor v1` *(32² 單鏈加法)* | `4,080` (`2.0 KB`) | `288 KB` ✅ | 0 次 | `22.61 dB` | `18.88 dB` | `29.32 dB` | `17.10 dB` |
+| `UniColor v2` *(64² 乘法+5旋鈕)* | `5,323` (`2.6 KB`) | `288 KB` ✅ | 0 次 | `21.81 dB` | `20.01 dB` | `28.69 dB` | `17.57 dB` |
+| `UniColor v3` *(+198p 1×1 去光暈)* | `5,521` (`2.7 KB`) | `336 KB` ✅ | 0 次 | `21.97 dB` | `19.98 dB` | `28.15 dB` | `17.60 dB` |
+| `UniColor-MS v1` *(串列 128²/32² 混訓)* | `2,243` (`1.1 KB`) | `448 KB` ✅ | 0 次 | `21.51 dB` | `20.49 dB` | `28.83 dB` | `18.27 dB` |
+| **Option B：`NoGlobal-Lite (2.8K, 免 g_ctx)` ✅** | **`2,873` (`1.40 KB`)** | **`448 KB` ✅** | **0 次** | `22.40 dB` | `20.28 dB` | `37.27 dB` | **`18.76 dB`** |
+| **Option A：`UniColor-MS v2 (8.3K, Shared g_ctx)` 🏆** | `8,309` (`4.06 KB`) | **`448 KB` ✅** | **0 次** | **`24.05 dB`** | **`21.83 dB`** | **`61.06 dB`** | `17.43 dB` |
 
 ### 2. 視覺對照與 5×5 旋鈕表
+- **Option B（`NoGlobal-Lite 2.8K`）修復地板過曝後 vs 舊版 `Old v5-MS+PostNet` vs Option A（4-Tile 實測）**：
+  - Sniper Elite 5 實機 5 旋鈕全開：[`final_4tile_sniper_fixed_5knob.png`](comparisons/old_vs_noglobal/final_4tile_sniper_fixed_5knob.png)
+  - Tarkov 夜戰 5 旋鈕全開：[`final_4tile_tarkov_fixed_5knob.png`](comparisons/old_vs_noglobal/final_4tile_tarkov_fixed_5knob.png)
+  - 濃霧企鵝：[`final_4tile_0000_day_fog.png`](comparisons/old_vs_noglobal/final_4tile_0000_day_fog.png) ｜ 黃昏獵豹：[`final_4tile_0062_night_mist.png`](comparisons/old_vs_noglobal/final_4tile_0062_night_mist.png)
+- **Option A `g_ctx` 消融（Shared vs Per-Tile NO-Share vs No-Global）**：
+  - 黃昏獵豹 4-Tile：[`4tile_ablation_0062_night_mist.png`](comparisons/gctx_ablation/4tile_ablation_0062_night_mist.png) ｜ 海灘棕櫚樹：[`4tile_ablation_0005_day_fog.png`](comparisons/gctx_ablation/4tile_ablation_0005_day_fog.png) ｜ DIV2K 12-Tile：[`multitile_div2k_0801_defog1.png`](comparisons/gctx_ablation/multitile_div2k_0801_defog1.png)
 - **5×5 單旋鈕控制變因表（白晝濃霧 / 塔科夫夜戰）**：
-  - [`unicolor_ms_v2_5knob_grid_day_fog.png`](comparisons/unicolor_head/unicolor_ms_v2_5knob_grid_day_fog.png)
-  - [`unicolor_ms_v2_5knob_grid_tarkov.png`](comparisons/unicolor_head/unicolor_ms_v2_5knob_grid_tarkov.png)
-- **去霧對決舊版 `Old v5-MS`**：
-  - 黃昏獵豹（`19.3 → 37.3 dB`，光暈 100% 消失）：[`ms_v2_vs_old_0062_night_mist.png`](comparisons/unicolor_head/ms_v2_vs_old_0062_night_mist.png)
-  - 極濃白霧人像（`15.2 → 17.2 dB`）：[`ms_v2_vs_old_0012_day_fog.png`](comparisons/unicolor_head/ms_v2_vs_old_0012_day_fog.png)
-  - 海灘棕櫚樹：[`ms_v2_vs_old_0005_day_fog.png`](comparisons/unicolor_head/ms_v2_vs_old_0005_day_fog.png)
+  - [`unicolor_ms_v2_5knob_grid_day_fog.png`](comparisons/unicolor_head/unicolor_ms_v2_5knob_grid_day_fog.png) ｜ [`unicolor_ms_v2_5knob_grid_tarkov.png`](comparisons/unicolor_head/unicolor_ms_v2_5knob_grid_tarkov.png)
 - **端到端 DIV2K（`L8 SR W4A8 + UniColor-MS v2`，Frame-Global 無縫驗證）**：
   - [`e2e_div2k_0801.png`](comparisons/e2e_div2k/e2e_div2k_0801.png) ｜ [`e2e_div2k_0808.png`](comparisons/e2e_div2k/e2e_div2k_0808.png) ｜ [`e2e_div2k_0812.png`](comparisons/e2e_div2k/e2e_div2k_0812.png) ｜ [`e2e_div2k_0816.png`](comparisons/e2e_div2k/e2e_div2k_0816.png)

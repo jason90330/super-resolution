@@ -70,17 +70,19 @@ flowchart TD
 | `fusion.1` *(PW)* | `Conv 1×1, s=1, p=0` | `128×128×8` | `128×128×12` | `108` | **W8A8** |
 | `Add(near, deep)` | 輸出 `y_sub`（進入 Stage 2） | `128×128×12` | **`128×128×12`** | `0` | **INT8** |
 
-2. **Stage 2: Unified Color Enhancer (`UniColor-MS v2`, `8,309` params, BFS Peak = `448 KB`)**
+2. **Stage 2: Unified Color Enhancer（雙路線皆為 BFS Peak = `448 KB << 768 KB`、零 `256²` 算子）**
+   - **Option B（預設實機免 `g_ctx` 版）— `UniColor-NoGlobal-Lite` (`2,873` params / INT4 `1.40 KB`)**：`src/train_unicolor_noglobal_lite.py`，無 `GlobalAvgPool`（100% Tile 獨立），`32²` 採用 `12ch` + `AvgPool 5×5`，去霧後將 `m1 (128²×3)` 串列送入 `PostNet v4` `117p` `LocalGainHead`（消除中亮區過曝）。
+   - **Option A（高畫質對照保留版）— `UniColor-MS v2 + Shared g_ctx` (`8,309` params / INT4 `4.06 KB`)**：`src/train_unicolor_ms_v2.py` + `src/eval_gctx_ablation.py`，透過 24-Byte 跨 Tile 共用 `g_ctx`（1-Frame Pipelining）達成零剪影光暈與 `60.7 dB` 無霧保底。
 
-| Layer | Spec | Input Dim | Output Dim | Params | Buffer |
+| Layer *(Option A / Option B Lite)* | Spec | Input Dim | Output Dim | Params (Opt A / Opt B) | Buffer |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| `Mean + DarkChannel` | Subpixel mean + `min_c/MinPool 5×5` | `128×128×12` | `128×128×4` | `0` | `64 KB` |
-| `local_in + ReLU` | `Conv 3×3 (4→8)` | `128×128×4` | `128×128×8` | `296` | `128 KB` |
-| `AvgPool(4) → ctx1` | `AvgPool 4×4` → `Conv 3×3 (8→24)+ReLU` | `128×128×8` | `32×32×24` | `1,752` | `24 KB` |
-| `GlobalAvgPool → ctx_glob` | `AdaptiveAvgPool(1)` → `Conv 1×1 (24→24)+ReLU` | `32×32×24` | `1×1×24` | `600` | `24 B` |
-| `ctx2 → ctx_proj → Bilinear 4×` | `Conv 3×3 (24→24)` → `Conv 1×1 (24→8)` → `4× Up` | `32×32×24` | `128×128×8` | `5,408` | `128 KB` |
-| `fuse + head_defog + head_local` | `Conv 1×1 (16→8)` → `4ch Defog` + `1ch Local` | `128×128×16` | `128×128×5` | `253` | `80 KB` |
-| `5-Knob Subpixel + PixelShuffle(2)` | `(defog, gamma, sat, contrast, local)` → `DepthToSpace(2)` | `128×128×12` | **`256×256×3`** | `0` | `192 KB` |
+| `Mean + DarkChannel` | Subpixel mean + `min_c/MinPool 5×5` | `128×128×12` | `128×128×4` | `0` / `0` | `64 KB` |
+| `local_in + ReLU` | `Conv 3×3 (4→8)` | `128×128×4` | `128×128×8` | `296` / `296` | `128 KB` |
+| `AvgPool(4) → ctx1` | `AvgPool 4×4` → `Conv 3×3 (8→24 / 8→12)+ReLU` | `128×128×8` | `32×32×24 / 12` | `1,752` / `876` | `24 / 12 KB` |
+| `GlobalAvgPool → ctx_glob` | *(僅 Option A)* `AdaptiveAvgPool(1)` → `Conv 1×1 (24→24)` | `32×32×24` | `1×1×24` | `600` / **`0`** | `24 B` / `0` |
+| `ctx2 → ctx_proj → Bilinear 4×` | `Conv 3×3` → `Conv 1×1 (→8)` → `4× Up` | `32×32×24 / 12` | `128×128×8` | `5,408` / `1,412` | `128 KB` |
+| `fuse + head_defog + local` | `Conv 1×1 (16→8)` → `4ch Defog` + `Local (81p / m1→117p)` | `128×128×16` | `128×128×5` | `253` / `289` | `80 KB` |
+| `5-Knob Subpixel + PixelShuffle(2)` | `(defog, gamma, sat, contrast, local)` → `DepthToSpace(2)` | `128×128×12` | **`256×256×3`** | `0` / `0` | `192 KB` |
 
 ## Demo & Test Video References
 
@@ -98,5 +100,5 @@ flowchart TD
 - `src/post_net.py`: `GlobalToneChain` (`OptA_Algebraic`), 117-param `LocalGainHead` (`std256` / `fast128`, `ReLU`, v3 `Pad(edge)+AvgPool 5×5`), and Guided Filter teacher.
 - `src/train.py`, `src/run_ablation.py`, `src/train_phase2.py`, `src/train_postnet.py`: Training, QAT, DF2K + CutBlur + EMA + FAKD distillation, and PostNet distillation pipelines.
 - `src/eval_benchmarks.py`, `src/eval_dark_detail.py`, `src/eval_global_tone_opt.py`, `src/compare_v3_vs_v4.py`: Evaluation & visual comparison scripts.
-- `src/gen_defog_dataset.py`, `src/train_postnet_defog.py`, `src/train_postnet_defog_ms.py`, `src/train_unicolor_ms_v2.py`: Depth-guided volumetric game fog synthesis, `PostNet v5 / v5-MS`, and finalized BFS-friendly `UniColor-MS v2` (5-knob unified subpixel post-processing).
+- `src/gen_defog_dataset.py`, `src/train_postnet_defog.py`, `src/train_postnet_defog_ms.py`, `src/train_unicolor_ms_v2.py` *(Option A: Shared `g_ctx`)*, `src/train_unicolor_noglobal_lite.py` *(Option B: Tile-Independent `2.8K` Lite + `m1→117p`)*, `src/eval_gctx_ablation.py`, `src/eval_noglobal_final.py`: Depth-guided volumetric game fog synthesis, `PostNet v5 / v5-MS`, and BFS-friendly Stage 2 subpixel post-processing pipelines.
 - `src/quant_quark_w4a8.py`, `src/eval_quark_w4a8_fix.py`, `src/quant_mqbench_lsq_w4a8.py`, `src/export_mqbench_to_onnx_qdq.py`: AMD Quark vs MQBench-LSQ `8a4w per-channel` quantization & true ONNX opset-21 `TensorProto.INT4` QDQ export.

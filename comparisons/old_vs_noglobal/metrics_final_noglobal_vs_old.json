@@ -1,0 +1,106 @@
+{
+  "old_v5_ms": {
+    "day_fog": {
+      "psnr": 18.7,
+      "ssim": 0.8555,
+      "seam_mae_255": 5.099
+    },
+    "night_mist": {
+      "psnr": 22.37,
+      "ssim": 0.859,
+      "seam_mae_255": 2.755
+    },
+    "battle_smoke": {
+      "psnr": 20.37,
+      "ssim": 0.8711,
+      "seam_mae_255": 4.859
+    },
+    "clear": {
+      "psnr": 30.68,
+      "ssim": 0.9756,
+      "seam_mae_255": 1.483
+    },
+    "overall_seam_mae_255": 3.817
+  },
+  "noglobal_lite_12ch": {
+    "day_fog": {
+      "psnr": 18.73,
+      "ssim": 0.8525,
+      "seam_mae_255": 5.748
+    },
+    "night_mist": {
+      "psnr": 22.39,
+      "ssim": 0.8535,
+      "seam_mae_255": 2.365
+    },
+    "battle_smoke": {
+      "psnr": 20.28,
+      "ssim": 0.8689,
+      "seam_mae_255": 4.774
+    },
+    "clear": {
+      "psnr": 35.88,
+      "ssim": 0.9785,
+      "seam_mae_255": 1.338
+    },
+    "overall_seam_mae_255": 3.925
+  },
+  "noglobal_24ch": {
+    "day_fog": {
+      "psnr": 18.59,
+      "ssim": 0.8495,
+      "seam_mae_255": 5.703
+    },
+    "night_mist": {
+      "psnr": 22.58,
+      "ssim": 0.8501,
+      "seam_mae_255": 3.22
+    },
+    "battle_smoke": {
+      "psnr": 20.57,
+      "ssim": 0.8666,
+      "seam_mae_255": 5.301
+    },
+    "clear": {
+      "psnr": 33.58,
+      "ssim": 0.9802,
+      "seam_mae_255": 1.478
+    },
+    "overall_seam_mae_255": 4.264
+  },
+  "v2_shared_gctx": {
+    "day_fog": {
+      "psnr": 17.16,
+      "ssim": 0.8213,
+      "seam_mae_255": 4.705
+    },
+    "night_mist": {
+      "psnr": 24.0,
+      "ssim": 0.8843,
+      "seam_mae_255": 2.17
+    },
+    "battle_smoke": {
+      "psnr": 21.64,
+      "ssim": 0.8827,
+      "seam_mae_255": 4.501
+    },
+    "clear": {
+      "psnr": 60.67,
+      "ssim": 0.999,
+      "seam_mae_255": 0.13
+    },
+    "overall_seam_mae_255": 3.228
+  },
+  "cpu_1t_latency_ms": {
+    "old_3branch_ms": 7.2,
+    "noglobal_lite_12ch_ms": 4.78,
+    "noglobal_24ch_ms": 4.34,
+    "option_a_shared_gctx_ms": 4.25
+  },
+  "params": {
+    "old_3branch": 3532,
+    "noglobal_lite_12ch": 2873,
+    "noglobal_24ch": 7745,
+    "option_a_shared_gctx": 8309
+  }
+}
