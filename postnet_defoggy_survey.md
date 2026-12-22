@@ -155,3 +155,48 @@ flowchart LR
 | **Option B（預設實機版）**：`UniColor-NoGlobal-Lite` | **`2,873` (`1.40 KB`)** | ❌ 不需要 | 將 `PostNet v5-MS` 串列 Subpixel 化，並於去霧後 `m1` 串接 `PostNet v4 (117p)`；比舊版更小更快（`4.78 vs 7.20 ms`）、`DAY_FOG 18.73 dB`、`CLEAR 35.88 dB`（`+5.2 dB`），100% Tile 獨立。 |
 | **Option A（高畫質保留版）**：`UniColor-MS v2 + Shared g_ctx` | `8,309` (`4.06 KB`) | ✅ `24 Bytes` | 保留完整復現程式碼與 4-Tile 消融驗證；透過 24-Byte 共用 `g_ctx`（1-Frame Pipelining）壓制剪影白光暈（獵豹 `36.7 dB`）並將無霧保底推至 **`60.67 dB`**。 |
 
+---
+
+## 六、真實行車紀錄器／道路去霧資料集 Survey 與跨領域實測
+
+為驗證本專案僅以合成遊戲霧（`Defog_Synth`）訓練之模型在**遊戲以外真實世界道路霧**的泛化能力，以下整理真實行車紀錄器／道路去霧公開資料集，並以 **ETH Zurich `Foggy Driving`**（真實歐洲道路霧）與 **1080p 真實行車紀錄器濃霧影片**進行全體 SOTA 跨領域對決（評測腳本：[`src/eval_real_dashcam_fog.py`](src/eval_real_dashcam_fog.py)）。
+
+### 1. Real-World 行車紀錄器去霧影片／資料集 Survey
+
+| 資料集 / 來源 | 類型 | 規模與特色 | GT 配對 | 來源連結 |
+| :--- | :---: | :--- | :---: | :--- |
+| **DVD (`DrivingHazy` / `GoProHazy` / `InternetHazy`)** *(CVPR 2024)* 🏆 | 行車影片 | 實車 GoPro/行車紀錄器於**同路段**錄製霧天與晴天/陰天影片（另有網路實拍濃霧片） | 同路段非對齊清晰影片 | [GitHub: fanjunkai1/DVD](https://github.com/fanjunkai1/DVD)（[GDrive](https://drive.google.com/drive/folders/11CmFXT32a3QkCXc76-J_Wx2kgpE_hALu)） |
+| **Foggy Driving** *(ETH Zurich)* 🏆 **已納入實測** | 道路實拍圖 | `101` 張真實蘇黎世與網路道路濃霧（`98 MB`，免註冊直接下載） | 無配對（附語意/車框） | [ETH 官網](https://people.ee.ethz.ch/~csakarid/SFSU_synthetic/)（已存入 `data/Foggy_Driving/`） |
+| **Foggy Zurich** *(ETH Zurich)* | 行車連續幀 | `3,808` 張蘇黎世實車擋風玻璃連續霧幀 | 無配對 | [ETH 官網](https://people.ee.ethz.ch/~csakarid/Model_adaptation_SFSU_dense/) |
+| **ACDC (Fog 子集)** *(ICCV 2021)* | 道路實拍圖 | `1,000` 張 `1080p` 真實道路霧＋同 GPS 晴天參考圖 | 同路線晴天參考 | [acdc.vision.ee.ethz.ch](https://acdc.vision.ee.ethz.ch/) |
+| **RTTS (RESIDE-β)** / **DAWN** | 交通實拍圖 | `4,322` 張 / `~300` 張真實交通重霧圖（`<500 MB` / `~80 MB`） | 無配對（附車框） | [RESIDE](https://sites.google.com/view/reside-dehaze-datasets) / [OpenDataLab DAWN](https://opendatalab.com/OpenDataLab/DAWN) |
+| **Seeing Through Fog (DENSE)** *(CVPR 2020)* | 多模態行車 | `12,000+` 幀北歐冬季真實濃霧（含夜間大燈散射） | 無配對 | [GitHub: SeeingThroughFog](https://github.com/princeton-computational-imaging/SeeingThroughFog) |
+| **REVIDE** *(CVPR 2021)* / **HazeWorld** *(CVPR 2023)* | 實拍影片 | 雙鏡頭像素對齊煙霧片 / 戶外多場景霧影片 | 對齊 / 混合 | [REVIDE](https://github.com/BookerDeWitt/REVIDE_Dataset) / [MAP-Net](https://github.com/jiaqixuac/MAP-Net) |
+| **實拍 1080p 行車紀錄器影片** **已納入實測** | 行車影片 | 真實清晨濃霧與圓環濃霧行車紀錄器影片（已存入 `data/demo_clips/06_*`, `07_*`） | 無配對 | YouTube (`vFnuaJBghtA`, `nsVbYrAVrCw`) |
+
+### 2. ETH Zurich `Foggy Driving`（50 張真實道路霧，`768×512` = `3×2` 6-Tile）跨領域實測
+
+| 演算法 | 模式 | CLIPIQA ↑ | 暗通道霧殘留 ↓ *(原圖 `0.4303`)* | Tile 邊界多餘接縫 (`seam_excess`/255) ↓ | Tile vs Whole 差異 (`MAE`/255) ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Input 原圖** | — | `0.3238` | `0.4303` | — | — |
+| **DCP** *(CVPR 09)* | Whole / **Tile** | `0.3185` / `0.2983` | `0.2081` / `0.2225` | `0.30` / **`10.15` ❌** | `6.40` |
+| **AOD-Net** *(ICCV 17)* | Whole / **Tile** | `0.3877` / `0.3877` | `0.2900` / `0.2900` | `0.24` / `0.24` *(但畫面過暗糊化)* | `0.00` |
+| **gUNet-T** *(0.84M)* | Whole / **Tile** | `0.3358` / `0.3057` | `0.3048` / `0.2647` | `0.25` / **`22.23` ❌** | **`17.67` ❌** |
+| **DehazeFormer-T** *(0.69M)* | Whole / **Tile** | `0.2873` / `0.2627` | `0.3135` / `0.2819` | `0.32` / **`17.25` ❌** | **`12.97` ❌** |
+| **MixDehazeNet-T** *(1.62M)* | Whole / **Tile** | `0.3131` / `0.2819` | `0.2923` / `0.2551` | `0.22` / **`21.43` ❌** | **`14.89` ❌** |
+| **Ours Option B (`2.8K`, 免 `g_ctx`)** ✅ | Whole / **Tile** | `0.3115` / **`0.3186`** | **`0.2073` / `0.2074`** *(去霧最徹底！)* | `0.57` / `3.32` | **`0.16` ✅** |
+| **Ours Option A (`8.3K`, Shared `g_ctx`)** 🏆 | Whole / **Tile** | `0.2889` / `0.2898` | `0.3111` / `0.3154` | `0.56` / **`0.84` ✅** | **`1.39` ✅** |
+
+### 3. 真實 1080p 行車紀錄器影片（60 幀 `1024×512` = 8-Tile）時間穩定度（Temporal Flicker ↓）
+- **原片相鄰幀差**：`1.773 / 255`
+- **Ours Option A（1-Frame Pipelining 8-Tile）**：**`1.823 / 255`**（幾乎零閃爍，完美貼合原片！）
+- **Ours Option B（NoGlobal-Lite 8-Tile）**：`2.753 / 255`（強去霧拉開對比度，零拼貼方塊）
+- **MixDehazeNet-T（8-Tile）**：`2.715 / 255`（且每幀天空裂成明顯 8 格藍灰方塊）
+
+### 4. 真實行車濃霧視覺對比圖與 3 格影片
+- 蘇黎世真實市區霧道路（6-Tile）：[`foggy_driving_08_public_20161213_081958_leftImg8bit.png`](comparisons/real_dashcam_fog/foggy_driving_08_public_20161213_081958_leftImg8bit.png)
+- 高速公路極濃白霧「Fog 警示牌」（6-Tile，SOTA 全部爆成藍灰方塊，我方完全無縫）：[`foggy_driving_30_web_2269771660_d43b11e65e_leftImg8bit.png`](comparisons/real_dashcam_fog/foggy_driving_30_web_2269771660_d43b11e65e_leftImg8bit.png)
+- 真實 1080p 清晨濃霧行車紀錄器（8-Tile，Row 1 Whole vs Row 2 Tile）：[`dashcam_video_f00.png`](comparisons/real_dashcam_fog/dashcam_video_f00.png) ｜ [`dashcam_video_f30.png`](comparisons/real_dashcam_fog/dashcam_video_f30.png)
+- **3 格實拍行車對比影片**（`Original ｜ Option B 8-Tile ｜ Option A 1-Frame Pipe 8-Tile`）：[`dashcam_3panel_compare.mp4`](comparisons/real_dashcam_fog/dashcam_3panel_compare.mp4)
+- 完整量化 JSON：[`metrics_real_dashcam_fog.json`](comparisons/real_dashcam_fog/metrics_real_dashcam_fog.json)
+

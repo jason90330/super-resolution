@@ -1,0 +1,111 @@
+{
+  "foggy_driving_50": {
+    "num_images": 50,
+    "resolution": "768x512 (3x2 = 6 tiles)",
+    "Input": {
+      "clipiqa": 0.3238,
+      "dark_mean": 0.4303
+    },
+    "DCP": {
+      "whole": {
+        "clipiqa": 0.3185,
+        "dark_mean": 0.2081,
+        "seam_excess_255": 0.295
+      },
+      "tiled": {
+        "clipiqa": 0.2983,
+        "dark_mean": 0.2225,
+        "seam_excess_255": 10.146,
+        "tile_vs_whole_mae_255": 6.4
+      }
+    },
+    "AOD-Net": {
+      "whole": {
+        "clipiqa": 0.3877,
+        "dark_mean": 0.29,
+        "seam_excess_255": 0.244
+      },
+      "tiled": {
+        "clipiqa": 0.3877,
+        "dark_mean": 0.29,
+        "seam_excess_255": 0.244,
+        "tile_vs_whole_mae_255": 0.0
+      }
+    },
+    "gUNet-T": {
+      "whole": {
+        "clipiqa": 0.3358,
+        "dark_mean": 0.3048,
+        "seam_excess_255": 0.252
+      },
+      "tiled": {
+        "clipiqa": 0.3057,
+        "dark_mean": 0.2647,
+        "seam_excess_255": 22.232,
+        "tile_vs_whole_mae_255": 17.67
+      }
+    },
+    "DehazeFormer-T": {
+      "whole": {
+        "clipiqa": 0.2873,
+        "dark_mean": 0.3135,
+        "seam_excess_255": 0.318
+      },
+      "tiled": {
+        "clipiqa": 0.2627,
+        "dark_mean": 0.2819,
+        "seam_excess_255": 17.248,
+        "tile_vs_whole_mae_255": 12.97
+      }
+    },
+    "MixDehazeNet-T": {
+      "whole": {
+        "clipiqa": 0.3131,
+        "dark_mean": 0.2923,
+        "seam_excess_255": 0.217
+      },
+      "tiled": {
+        "clipiqa": 0.2819,
+        "dark_mean": 0.2551,
+        "seam_excess_255": 21.427,
+        "tile_vs_whole_mae_255": 14.89
+      }
+    },
+    "Ours_OptB_NoGlobal": {
+      "whole": {
+        "clipiqa": 0.3115,
+        "dark_mean": 0.2073,
+        "seam_excess_255": 0.572
+      },
+      "tiled": {
+        "clipiqa": 0.3186,
+        "dark_mean": 0.2074,
+        "seam_excess_255": 3.318,
+        "tile_vs_whole_mae_255": 0.16
+      }
+    },
+    "Ours_OptA_SharedGctx": {
+      "whole": {
+        "clipiqa": 0.2889,
+        "dark_mean": 0.3111,
+        "seam_excess_255": 0.564
+      },
+      "tiled": {
+        "clipiqa": 0.2898,
+        "dark_mean": 0.3154,
+        "seam_excess_255": 0.838,
+        "tile_vs_whole_mae_255": 1.39
+      }
+    }
+  },
+  "dashcam_video": {
+    "video": "07_dashcam_morning_fog.mp4",
+    "frames": 60,
+    "temporal_mean_abs_diff_255": {
+      "Input": 1.773,
+      "Ours_OptB_Tile": 2.753,
+      "Ours_OptA_1FramePipe_Tile": 1.823,
+      "MixDehazeNet_T_Tile": 2.715
+    }
+  }
+}

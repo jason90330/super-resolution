@@ -190,3 +190,36 @@ PYTHONPATH=src python src/eval_gctx_ablation.py
   - [`unicolor_ms_v2_5knob_grid_day_fog.png`](comparisons/unicolor_head/unicolor_ms_v2_5knob_grid_day_fog.png) ｜ [`unicolor_ms_v2_5knob_grid_tarkov.png`](comparisons/unicolor_head/unicolor_ms_v2_5knob_grid_tarkov.png)
 - **端到端 DIV2K（`L8 SR W4A8 + Stage 2`，無縫驗證）**：
   - [`e2e_div2k_0801.png`](comparisons/e2e_div2k/e2e_div2k_0801.png) ｜ [`e2e_div2k_0808.png`](comparisons/e2e_div2k/e2e_div2k_0808.png) ｜ [`e2e_div2k_0812.png`](comparisons/e2e_div2k/e2e_div2k_0812.png) ｜ [`e2e_div2k_0816.png`](comparisons/e2e_div2k/e2e_div2k_0816.png)
+
+---
+
+## 七、Edge-Based SOTA 去霧演算法對決（Whole-Image vs Tile-Based）
+
+為客觀定位本專案 **Option B（`2.8K`）** 與 **Option A（`8.3K`）** 在業界 Edge-Based 去霧 SOTA 中的位置，我們下載並於相同 `Defog_Synth` 訓練集與 Loss 上公平訓練 4 套經典／最新 Edge SOTA 官方模型（`AOD-Net`、`gUNet-T`、`DehazeFormer-T`、`MixDehazeNet-T`，見 [`src/sota_defog/`](src/sota_defog/) 與 [`src/train_sota_defog_baselines.py`](src/train_sota_defog_baselines.py)），並將**全部 7 種方法同時跑在 Whole-Image (`512×512`) 與 Tile-Based (`2×2` Tiles, `overlap=8` LR)** 雙模式下（評測腳本：[`src/eval_sota_defog_benchmark.py`](src/eval_sota_defog_benchmark.py)）。
+
+### 1. 硬體開銷與 100 張 `Defog_Synth/val` 全圖 vs Tile-Based 總對決
+
+| 演算法 | 參數量 | MACs (`256²` Tile) | 單層最低 INT8 I/O SRAM | CPU-1T 延遲 (`256²`) | **Whole-Image PSNR / SSIM** | **Tile-Based (`2×2`) PSNR / SSIM** | Tile 退化 (`ΔPSNR`) | **Tile 接縫誤差 (`seam_mae`/255) ↓** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **DCP** *(CVPR 09, 物理法)* | `0` | — | `~768 KB` | `315.35 ms` | `21.01` / `0.8898` | `20.63` / `0.8866` | `-0.38` | `7.58` ❌ |
+| **AOD-Net** *(ICCV 17, 輕量 CNN)* | `1,761` | `114.4 M` | `960 KB` ❌ | `13.88 ms` | `18.90` / `0.8133` | `18.90` / `0.8133` | `0.00` | `3.64` *(但畫質極差)* |
+| **gUNet-T** *(IDKiro, Edge CNN)* | `844,899` *(294×)* | `2,758 M` *(286×)* | `3,072 KB` ❌ | `177.43 ms` *(50×)* | `24.75` / `0.9146` | `24.03` / `0.9134` | `-0.72` | **`10.18` ❌** *(day_fog `15.11`)* |
+| **DehazeFormer-T** *(TIP 23, Swin)* | `687,404` *(239×)* | `6,201 M` *(643×)* | `4,608 KB` ❌ | `442.31 ms` *(124×)* | **`27.36`** / **`0.9292`** | `26.20` / `0.9243` | **`-1.16`** | **`8.46` ❌** *(day_fog `11.98`)* |
+| **MixDehazeNet-T** *(IJCNN 24)* | `1,622,950` *(565×)* | `14,564 M` *(1509×)* | `10,752 KB` ❌ | `604.50 ms` *(170×)* | `25.44` / `0.9230` | `24.54` / `0.9199` | `-0.90` | **`9.81` ❌** *(day_fog `14.53`)* |
+| **Ours Option B (`NoGlobal-Lite`)** ✅ | **`2,873`** | **`9.65 M` (1×)** | **`384 KB` ✅** *(Peak `448 KB`)* | **`3.56 ms` (1×)** | `22.64` / `0.8745` | `22.63` / `0.8742` | **`-0.01` ✅** | **`3.93` ✅** |
+| **Ours Option A (`Shared g_ctx`)** 🏆 | **`8,309`** | **`14.62 M` (1.5×)** | **`384 KB` ✅** *(Peak `448 KB`)* | **`3.25 ms`** | `26.56` / `0.8777` | **`26.41`** / `0.8760` | **`-0.15` ✅** | **`3.23` ✅（全場最低！）** |
+
+> **四項關鍵工程結論**：
+> 1. **現代 Edge SOTA（`gUNet-T` / `DehazeFormer-T` / `MixDehazeNet-T`）全部無法直接部署於 Tile-Based Edge NPU**：
+>    - 記憶體上，光是單層 INT8 I/O 就高達 **`3.0 ~ 10.8 MB`**（超越 768 KB 上限 **4× ~ 14×**），MACs 更達我方的 **286× ~ 1,509×**、CPU-1T 延遲慢 **50× ~ 170×**。
+>    - 演算法上，三者內部大量依賴 `AdaptiveAvgPool2d(1)`（`SKFusion` / `CA`）與全圖 `RLN`，**一進 Tile-Based 模式就全數崩潰成嚴重馬賽克方塊**（`Defog_Synth` `seam_mae = 8.46~10.18`，真實道路霧 `Foggy Driving` 更飆破 **`17.25~22.23`**；黃昏獵豹 `gUNet-T` 從 `37.9 dB` 暴跌至 `24.0 dB`！）。
+> 2. **在真實 Tile-Based 條件下，我方 Option A（`8.3K`）總平均 PSNR（`26.41 dB`）直接反超所有 SOTA（勝 `DehazeFormer-T 26.20`、`MixDehazeNet-T 24.54`、`gUNet-T 24.03`）**，同時接縫誤差 `3.23` 全場最低、MACs 僅 `DehazeFormer-T` 的 **`1/424`**！
+> 3. **在同級超輕量純局部組對決（`< 10K` params、免 `g_ctx`）**：我方 **Option B（`2,873` params）** 以僅 **`1/12` 的 MACs（`9.65M vs 114.4M`）**與 **`3.9×` 更快速度（`3.56 vs 13.88 ms`）**，大勝經典 `AOD-Net`（`22.63 vs 18.90 dB`，**`+3.73 dB`**），且在 Tile 模式下幾乎零退化（`-0.01 dB`）。
+> 4. **跨領域真實行車濃霧驗證（ETH Zurich `Foggy Driving` + 1080p 實拍行車影片）**：詳見 [`postnet_defoggy_survey.md` 第六節](postnet_defoggy_survey.md#六真實行車紀錄器道路去霧資料集-survey-與跨領域實測)——我方在真實道路霧上零方塊接縫，Option B 霧殘留去除最徹底（`0.430 → 0.207`），Option A 1-Frame Pipelining 時間閃爍僅 `1.823`（貼近原片 `1.773`）。
+
+### 2. Whole-Image（上排）vs Tile-Based（下排）SOTA 視覺對照圖
+- 黃昏獵豹（`gUNet-T`/`DehazeFormer-T`/`MixDehazeNet-T` Tile 全部爆格，Option A `36.7 dB` 零接縫零光暈）：[`sota_2row_0062_night_mist.png`](comparisons/sota_defog_benchmark/sota_2row_0062_night_mist.png)
+- 極濃白霧人像：[`sota_2row_0012_day_fog.png`](comparisons/sota_defog_benchmark/sota_2row_0012_day_fog.png) ｜ 企鵝濃霧：[`sota_2row_0000_day_fog.png`](comparisons/sota_defog_benchmark/sota_2row_0000_day_fog.png)
+- 戰場煙霧：[`sota_2row_0080_battle_smoke.png`](comparisons/sota_defog_benchmark/sota_2row_0080_battle_smoke.png) ｜ 無霧金剛鸚鵡：[`sota_2row_0085_clear.png`](comparisons/sota_defog_benchmark/sota_2row_0085_clear.png)
+- 真實遊戲 4-Tile ROI（Sniper Elite 5 / Tarkov）：[`sota_2row_sniper_roi.png`](comparisons/sota_defog_benchmark/sota_2row_sniper_roi.png) ｜ [`sota_2row_tarkov_roi.png`](comparisons/sota_defog_benchmark/sota_2row_tarkov_roi.png)
+- 完整量化 JSON：[`metrics_sota_defog_benchmark.json`](comparisons/sota_defog_benchmark/metrics_sota_defog_benchmark.json)

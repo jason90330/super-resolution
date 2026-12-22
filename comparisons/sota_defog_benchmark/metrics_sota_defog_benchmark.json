@@ -1,0 +1,450 @@
+{
+  "DCP": {
+    "hardware": {
+      "params": 0,
+      "macs_m": 0.0,
+      "min_layer_io_kb_int8": 768.0,
+      "gpu_ms_256": 0.991,
+      "cpu_1t_ms_256": 315.35
+    },
+    "whole": {
+      "overall_psnr": 21.01,
+      "overall_ssim": 0.8898,
+      "overall_seam_mae_255": 2.288,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 18.98,
+          "ssim": 0.8848,
+          "seam_mae_255": 2.646
+        },
+        "night_mist": {
+          "psnr": 21.79,
+          "ssim": 0.8464,
+          "seam_mae_255": 2.103
+        },
+        "battle_smoke": {
+          "psnr": 21.03,
+          "ssim": 0.9196,
+          "seam_mae_255": 2.766
+        },
+        "clear": {
+          "psnr": 24.86,
+          "ssim": 0.9599,
+          "seam_mae_255": 1.222
+        }
+      }
+    },
+    "tiled": {
+      "overall_psnr": 20.63,
+      "overall_ssim": 0.8866,
+      "overall_seam_mae_255": 7.582,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 18.12,
+          "ssim": 0.8743,
+          "seam_mae_255": 10.214
+        },
+        "night_mist": {
+          "psnr": 21.44,
+          "ssim": 0.8479,
+          "seam_mae_255": 5.181
+        },
+        "battle_smoke": {
+          "psnr": 20.8,
+          "ssim": 0.9219,
+          "seam_mae_255": 9.254
+        },
+        "clear": {
+          "psnr": 25.5,
+          "ssim": 0.9617,
+          "seam_mae_255": 3.695
+        }
+      }
+    },
+    "tile_vs_whole_psnr_delta": -0.38
+  },
+  "AOD-Net": {
+    "hardware": {
+      "params": 1761,
+      "macs_m": 114.43,
+      "min_layer_io_kb_int8": 960.0,
+      "gpu_ms_256": 0.482,
+      "cpu_1t_ms_256": 13.88
+    },
+    "whole": {
+      "overall_psnr": 18.9,
+      "overall_ssim": 0.8133,
+      "overall_seam_mae_255": 3.637,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 15.94,
+          "ssim": 0.7927,
+          "seam_mae_255": 4.279
+        },
+        "night_mist": {
+          "psnr": 20.12,
+          "ssim": 0.7602,
+          "seam_mae_255": 2.936
+        },
+        "battle_smoke": {
+          "psnr": 19.16,
+          "ssim": 0.8323,
+          "seam_mae_255": 4.609
+        },
+        "clear": {
+          "psnr": 24.07,
+          "ssim": 0.9553,
+          "seam_mae_255": 2.356
+        }
+      }
+    },
+    "tiled": {
+      "overall_psnr": 18.9,
+      "overall_ssim": 0.8133,
+      "overall_seam_mae_255": 3.637,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 15.94,
+          "ssim": 0.7927,
+          "seam_mae_255": 4.279
+        },
+        "night_mist": {
+          "psnr": 20.12,
+          "ssim": 0.7602,
+          "seam_mae_255": 2.935
+        },
+        "battle_smoke": {
+          "psnr": 19.16,
+          "ssim": 0.8323,
+          "seam_mae_255": 4.608
+        },
+        "clear": {
+          "psnr": 24.07,
+          "ssim": 0.9553,
+          "seam_mae_255": 2.356
+        }
+      }
+    },
+    "tile_vs_whole_psnr_delta": 0.0
+  },
+  "gUNet-T": {
+    "hardware": {
+      "params": 844899,
+      "macs_m": 2758.02,
+      "min_layer_io_kb_int8": 3072.0,
+      "gpu_ms_256": 6.594,
+      "cpu_1t_ms_256": 177.43
+    },
+    "whole": {
+      "overall_psnr": 24.75,
+      "overall_ssim": 0.9146,
+      "overall_seam_mae_255": 2.597,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 18.28,
+          "ssim": 0.8805,
+          "seam_mae_255": 3.385
+        },
+        "night_mist": {
+          "psnr": 25.18,
+          "ssim": 0.909,
+          "seam_mae_255": 1.915
+        },
+        "battle_smoke": {
+          "psnr": 23.33,
+          "ssim": 0.9356,
+          "seam_mae_255": 3.17
+        },
+        "clear": {
+          "psnr": 42.57,
+          "ssim": 0.996,
+          "seam_mae_255": 1.291
+        }
+      }
+    },
+    "tiled": {
+      "overall_psnr": 24.03,
+      "overall_ssim": 0.9134,
+      "overall_seam_mae_255": 10.179,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 18.79,
+          "ssim": 0.8884,
+          "seam_mae_255": 15.114
+        },
+        "night_mist": {
+          "psnr": 24.0,
+          "ssim": 0.8985,
+          "seam_mae_255": 8.754
+        },
+        "battle_smoke": {
+          "psnr": 22.71,
+          "ssim": 0.933,
+          "seam_mae_255": 7.182
+        },
+        "clear": {
+          "psnr": 39.42,
+          "ssim": 0.9901,
+          "seam_mae_255": 2.863
+        }
+      }
+    },
+    "tile_vs_whole_psnr_delta": -0.72
+  },
+  "DehazeFormer-T": {
+    "hardware": {
+      "params": 687404,
+      "macs_m": 6200.76,
+      "min_layer_io_kb_int8": 4608.0,
+      "gpu_ms_256": 16.706,
+      "cpu_1t_ms_256": 442.31
+    },
+    "whole": {
+      "overall_psnr": 27.36,
+      "overall_ssim": 0.9292,
+      "overall_seam_mae_255": 2.556,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 21.91,
+          "ssim": 0.9142,
+          "seam_mae_255": 3.117
+        },
+        "night_mist": {
+          "psnr": 25.84,
+          "ssim": 0.9128,
+          "seam_mae_255": 2.18
+        },
+        "battle_smoke": {
+          "psnr": 23.96,
+          "ssim": 0.9329,
+          "seam_mae_255": 3.34
+        },
+        "clear": {
+          "psnr": 48.33,
+          "ssim": 0.9981,
+          "seam_mae_255": 1.026
+        }
+      }
+    },
+    "tiled": {
+      "overall_psnr": 26.2,
+      "overall_ssim": 0.9243,
+      "overall_seam_mae_255": 8.46,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 21.24,
+          "ssim": 0.9083,
+          "seam_mae_255": 11.981
+        },
+        "night_mist": {
+          "psnr": 25.11,
+          "ssim": 0.9087,
+          "seam_mae_255": 7.045
+        },
+        "battle_smoke": {
+          "psnr": 23.5,
+          "ssim": 0.9298,
+          "seam_mae_255": 7.846
+        },
+        "clear": {
+          "psnr": 44.32,
+          "ssim": 0.9929,
+          "seam_mae_255": 2.517
+        }
+      }
+    },
+    "tile_vs_whole_psnr_delta": -1.16
+  },
+  "MixDehazeNet-T": {
+    "hardware": {
+      "params": 1622950,
+      "macs_m": 14563.91,
+      "min_layer_io_kb_int8": 10752.0,
+      "gpu_ms_256": 14.808,
+      "cpu_1t_ms_256": 604.5
+    },
+    "whole": {
+      "overall_psnr": 25.44,
+      "overall_ssim": 0.923,
+      "overall_seam_mae_255": 2.501,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 20.27,
+          "ssim": 0.9028,
+          "seam_mae_255": 3.22
+        },
+        "night_mist": {
+          "psnr": 24.51,
+          "ssim": 0.9046,
+          "seam_mae_255": 1.968
+        },
+        "battle_smoke": {
+          "psnr": 23.2,
+          "ssim": 0.9409,
+          "seam_mae_255": 3.19
+        },
+        "clear": {
+          "psnr": 43.3,
+          "ssim": 0.9959,
+          "seam_mae_255": 0.958
+        }
+      }
+    },
+    "tiled": {
+      "overall_psnr": 24.54,
+      "overall_ssim": 0.9199,
+      "overall_seam_mae_255": 9.812,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 20.04,
+          "ssim": 0.9024,
+          "seam_mae_255": 14.528
+        },
+        "night_mist": {
+          "psnr": 24.08,
+          "ssim": 0.9018,
+          "seam_mae_255": 7.638
+        },
+        "battle_smoke": {
+          "psnr": 22.37,
+          "ssim": 0.9363,
+          "seam_mae_255": 8.008
+        },
+        "clear": {
+          "psnr": 39.58,
+          "ssim": 0.9867,
+          "seam_mae_255": 3.385
+        }
+      }
+    },
+    "tile_vs_whole_psnr_delta": -0.9
+  },
+  "Ours_OptB_NoGlobal": {
+    "hardware": {
+      "params": 2873,
+      "macs_m": 9.65,
+      "min_layer_io_kb_int8": 384.0,
+      "gpu_ms_256": 0.593,
+      "cpu_1t_ms_256": 3.56
+    },
+    "whole": {
+      "overall_psnr": 22.64,
+      "overall_ssim": 0.8745,
+      "overall_seam_mae_255": 2.78,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 18.74,
+          "ssim": 0.8532,
+          "seam_mae_255": 3.78
+        },
+        "night_mist": {
+          "psnr": 22.4,
+          "ssim": 0.8535,
+          "seam_mae_255": 2.102
+        },
+        "battle_smoke": {
+          "psnr": 20.28,
+          "ssim": 0.869,
+          "seam_mae_255": 3.643
+        },
+        "clear": {
+          "psnr": 35.91,
+          "ssim": 0.9787,
+          "seam_mae_255": 0.605
+        }
+      }
+    },
+    "tiled": {
+      "overall_psnr": 22.63,
+      "overall_ssim": 0.8742,
+      "overall_seam_mae_255": 3.933,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 18.73,
+          "ssim": 0.8525,
+          "seam_mae_255": 5.747
+        },
+        "night_mist": {
+          "psnr": 22.39,
+          "ssim": 0.8535,
+          "seam_mae_255": 2.366
+        },
+        "battle_smoke": {
+          "psnr": 20.28,
+          "ssim": 0.8689,
+          "seam_mae_255": 4.822
+        },
+        "clear": {
+          "psnr": 35.88,
+          "ssim": 0.9785,
+          "seam_mae_255": 1.338
+        }
+      }
+    },
+    "tile_vs_whole_psnr_delta": -0.01
+  },
+  "Ours_OptA_SharedGctx": {
+    "hardware": {
+      "params": 8309,
+      "macs_m": 14.62,
+      "min_layer_io_kb_int8": 384.0,
+      "gpu_ms_256": 0.679,
+      "cpu_1t_ms_256": 3.25
+    },
+    "whole": {
+      "overall_psnr": 26.56,
+      "overall_ssim": 0.8777,
+      "overall_seam_mae_255": 2.871,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 17.3,
+          "ssim": 0.8244,
+          "seam_mae_255": 4.246
+        },
+        "night_mist": {
+          "psnr": 24.02,
+          "ssim": 0.8846,
+          "seam_mae_255": 1.964
+        },
+        "battle_smoke": {
+          "psnr": 21.83,
+          "ssim": 0.8847,
+          "seam_mae_255": 3.82
+        },
+        "clear": {
+          "psnr": 61.09,
+          "ssim": 0.9989,
+          "seam_mae_255": 0.071
+        }
+      }
+    },
+    "tiled": {
+      "overall_psnr": 26.41,
+      "overall_ssim": 0.876,
+      "overall_seam_mae_255": 3.23,
+      "by_cat": {
+        "day_fog": {
+          "psnr": 17.16,
+          "ssim": 0.8213,
+          "seam_mae_255": 4.705
+        },
+        "night_mist": {
+          "psnr": 24.0,
+          "ssim": 0.8842,
+          "seam_mae_255": 2.17
+        },
+        "battle_smoke": {
+          "psnr": 21.64,
+          "ssim": 0.8827,
+          "seam_mae_255": 4.518
+        },
+        "clear": {
+          "psnr": 60.67,
+          "ssim": 0.999,
+          "seam_mae_255": 0.13
+        }
+      }
+    },
+    "tile_vs_whole_psnr_delta": -0.15
+  }
+}
