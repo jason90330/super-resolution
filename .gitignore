@@ -1,15 +1,13 @@
 # Ignored confidential reference slides
 ref/
 
-# Datasets & archives (keep data/test/, data/AA_Synth/, and data/Defog_Synth_sample.tar.gz)
+# Datasets & archives (keep data/test/ and data/AA_Synth/)
 data/*
 !data/test/
 !data/AA_Synth/
-!data/Defog_Synth_sample.tar.gz
 *.zip
 *.tar
 *.tar.gz
-!data/Defog_Synth_sample.tar.gz
 *.tgz
 
 # Model checkpoints & large binaries
