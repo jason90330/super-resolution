@@ -1,12 +1,20 @@
-# Stage 2 統一色彩後處理架構規格書（`UniColor-NoGlobal-Lite` 預設版 ＋ `UniColor-MS v2` 保留版）
+# Stage 2 統一色彩後處理架構規格書（Option A `UniColor-MS v2` ＋ Option B `UniColor-NoGlobal-Lite`）
 
 本文件為本專案 **Stage 2 統一色彩後處理**（整合 **Defoggy 去霧 ＋ Gamma Correction ＋ Local Enhance 局部增強 ＋ Saturation 飽和度 ＋ Contrast 對比度**）的**唯一架構規格來源（Single Source of Truth）**。
 
-- **預設實機部署版（Option B）**：**`UniColor-NoGlobal-Lite`**（[`src/train_unicolor_noglobal_lite.py`](src/train_unicolor_noglobal_lite.py)，`2,873` params / INT4 `1.40 KB`，**免跨 Tile `g_ctx`**，100% Tile 獨立，BFS Peak TCM = **`448 KB`**）。
-- **高畫質對照保留版（Option A）**：**`UniColor-MS v2 + Shared g_ctx`**（[`src/train_unicolor_ms_v2.py`](src/train_unicolor_ms_v2.py)，`8,309` params / INT4 `4.06 KB`，透過 24-Byte 跨 Tile 共用 `g_ctx` 達成零光暈與 `60.7 dB` 無霧保底，BFS Peak TCM = **`448 KB`**）。
+> [!IMPORTANT]
+> ### 最終架構選型定案（經 SOTA 全圖/Tile 實測、真實行車濃霧與 `Option B v2` 去光暈消融後拍板）
+> 1. **🏆 畫質與抗偽影最優解 — Option A（`UniColor-MS v2 + 24-Byte 1-Frame Pipelining g_ctx`，`8,309` params / INT4 `4.06 KB`、`3.25 ms`、`448 KB` Peak）**：
+>    - 經 `Option B v2` 消融（[`postnet_defoggy_survey.md` §6.5](postnet_defoggy_survey.md#5-option-b-物體邊緣亮白光暈halo--ringing根因剖析與消融實驗option-b-v2)）證實：深色物體剪影外圈 24–32 px 白光暈源於**純局部感受野地平線效應**，無法靠 Guided Filter 或局部 Loss 突破（且 `k=11` Guided Filter 讓延遲暴增 5.7×）。
+>    - **只要硬體允許跨 Tile 傳遞 `24 Bytes` 的 `g_ctx`（60 FPS 影片用 1-Frame Pipelining 零縮圖開銷）**，Option A 是**唯一同時達成「剪影零光暈（獵豹 `36.7 vs 19.5 dB`）＋ 行車天空零紫偏 ＋ Tile-Based 總平均 `26.41 dB` 反超所有 Edge SOTA ＋ 全場最低接縫 `3.23` ＋ 比 Option B 還快（`3.25 ms`）」**的最優架構！
+> 2. **純零跨 Tile 狀態妥協版 — Option B v1（`UniColor-NoGlobal-Lite`，`2,873` params / INT4 `1.40 KB`、`3.49 ms`、`448 KB` Peak）**：
+>    - 僅在硬體**完全無法跨 Tile 保留任何 24-Byte 狀態**時採用；**保留 `v1`（不採用慢 5.7× 的 `v2` Guided Filter）**。實機行車場景建議將 `defog` 旋鈕設在 **`0.50 ~ 0.65`** 以大幅收斂紫偏，並接受純局部感受野的剪影外圈光暈物理上限。
+
+- **Option B v1（零跨 Tile 狀態版）**：[`src/train_unicolor_noglobal_lite.py`](src/train_unicolor_noglobal_lite.py)（權重：`runs/unicolor_noglobal_lite/best_unicolor_noglobal_lite.pt`）
+- **Option A（24-Byte Shared `g_ctx` 最優畫質版）**：[`src/train_unicolor_ms_v2.py`](src/train_unicolor_ms_v2.py)（權重：`runs/unicolor_ms_v2/best_unicolor_ms_v2.pt`）
 
 > **與其他文件的分工**：
-> - 去霧文獻調研、`Defog_Synth` 合成方法與早期 `PostNet v5 / v5-MS` 實驗請見 [`postnet_defoggy_survey.md`](postnet_defoggy_survey.md)。
+> - 去霧文獻調研、`Defog_Synth` 合成方法、早期 `PostNet v5 / v5-MS`、真實行車濃霧實測（`Foggy Driving` + 1080p 行車片）與色偏／光暈消融請見 [`postnet_defoggy_survey.md`](postnet_defoggy_survey.md)。
 > - 早期獨立版 `PostNet v3 / v4` 與 `256²` Global Tone 演進歷史請見 [`postnet_survey_expr.md`](postnet_survey_expr.md)。
 
 ---
