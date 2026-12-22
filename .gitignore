@@ -1,9 +1,12 @@
 # Ignored confidential reference slides
 ref/
 
-# Datasets & archives (keep only tiny data/test/ samples)
+# Datasets & archives (keep data/test/, data/demo_clips/ [except >100MB webm], and data/Foggy_Driving/ [except zip])
 data/*
 !data/test/
+!data/demo_clips/
+!data/Foggy_Driving/
+data/demo_clips/*.webm
 *.zip
 *.tar
 *.tar.gz
