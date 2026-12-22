@@ -212,7 +212,32 @@ flowchart LR
   2. **架構級根治（0 額外 SRAM）**：將 `head_defog` 拆為 **中性灰偏移 `b_gray (1ch)` ＋ 受限色偏補償 `clamp(Δb_color (3ch), -0.06, +0.06)`**（或行車專版直接鎖定 `2ch` 中性 ASM 並依局部輸入平均色比例扣減），從數學上杜絕灰霧偏紫／偏褐。
   3. **訓練資料微調**：降低 `NIGHT_MIST` 固定冷藍偏色與 `Chroma Loss` 權重（`0.15 → 0.03`），補入中性灰白濃霧與偏冷白平衡樣本。
 
-### 5. 真實行車濃霧視覺對比圖與 3 格影片
+### 5. `Option B` 物體邊緣亮白光暈（Halo / Ringing）根因剖析與消融實驗（`Option B v2`）
+
+在 [`sota_2row_0062_night_mist.png`](comparisons/sota_defog_benchmark/sota_2row_0062_night_mist.png)（獵豹）、[`sota_2row_0012_day_fog.png`](comparisons/sota_defog_benchmark/sota_2row_0012_day_fog.png)（人像）與 [`foggy_driving_30`](comparisons/real_dashcam_fog/foggy_driving_30_web_2269771660_d43b11e65e_leftImg8bit.png)（「Fog」路牌）中，`Option B (2.8K)` 會在深色前景與明亮霧背景交界處產生一圈約 **24–32 HR px 寬的亮白 Ringing / Halo**。
+
+對 `0062_night_mist` 獵豹頸部邊界做逐像素剖面量測（`dx < 0` 為天空、`dx ≥ 0` 為獵豹）：
+- **遠方天空（`dx = -28 ~ -18` subpixels）**：局部視窗內完全沒有深色像素（`dark5 = 0.259`），網路誤判為濃霧而狂壓天空亮度（`a = 2.07, bG = -0.475` → 輸出變暗至 **`0.165`**）。
+- **靠近獵豹光暈帶（`dx = -14 ~ -2` subpixels，即 28 HR px 內，仍為純天空）**：深色獵豹（`0.05`）開始進入 `32×32` 支線的感受野地平線，網路突然發現「霧沒有那麼濃」，將 `bG` 提早拉回 `-0.410 → -0.256 → -0.130`，使緊貼獵豹一圈的天空變亮至 **`0.250 → 0.347`**（比遠方被壓黑的天空亮 **2.1×**，甚至比原圖 `0.315` 還亮）！
+- **兩層疊加根因**：
+  1. **外圈 24–32 px 主光暈（局部感受野地平線效應 — 物理資訊上限）**：無 `g_ctx` 的純局部網路（含 `Old v5-MS` 與 `Option B`）在「視窗內看不到深色物體（遠方天空）」與「視窗內剛好看見深色物體（物體周圍 28 px）」之間必然發生估計跳變，形成寬度等於 `32×32` 感受野半徑的亮環。
+  2. **內圈 4–10 px 銳利白邊（`MinPool 5×5` 暗通道膨脹 ＋ 盲目 `AvgPool 5×5` 滲漏）**：`dx = -4, -2` 時 `MinPool 5×5` 直接把獵豹暗值吸進天空（`dark5: 0.265 → 0.070`），`AvgPool 5×5` 又跨邊界將 `(a, b)` 抹進天空。
+
+#### 消融實測：`Option B v2`（去膨脹 `min_c` ＋ Fast Guided Filter `k=11` ＋ 多尺度 `1×/4×/16×` Sobel ＋ Edge-Stopped TV ＋ 受限中性色 `b`）
+
+實作於 [`src/train_unicolor_noglobal_v2.py`](src/train_unicolor_noglobal_v2.py) 與 [`src/eval_optb_v2_ablation.py`](src/eval_optb_v2_ablation.py)，實測結果如下：
+
+| 版本（4-Tile `2×2`） | `0012` 人像 | `0062` 獵豹 | `Defog_Synth` 總 PSNR | 4-Tile `seam_mae` | 行車天空紫偏 `(B-G, R-G)` | CPU-1T 延遲 | 結論 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`Option B v1` (`2,873p`)** | `15.4 dB` | `19.5 dB` *(有光暈)* | `22.63 dB` | `3.93` | `(+0.098, +0.056)` | **`3.49 ms`** | **保留為免 `g_ctx` 預設版** |
+| `Option B v2` (`2,882p`, Guided Filter) | **`16.2 dB`** *(+0.8)* | `19.7 dB` *(外圈光暈仍在)* | `22.01 dB` | `5.00` | `(+0.090, +0.048)` *(紫偏略減)* | `20.01 ms` *(5.7×慢)* | ❌ 證實純局部濾波無法突破感受野地平線，不取代 v1 |
+| **`Option A` (`8,309p`, Shared `g_ctx`)** 🏆 | **`16.9 dB`** | **`36.7 dB`** *(零光暈！)* | **`26.41 dB`** | **`3.23`** | **`(+0.077, +0.015)`** *(零紫偏！)* | **`3.25 ms`** | **🏆 根本解：24-Byte 共用 `g_ctx` 同時消除光暈與色偏！** |
+
+> **核心結論**：`Option B v2` 實驗在 `0012` 濃霧人像（`+0.8 dB`）、`0005` 棕櫚樹葉與行車紫偏上有所改善，但 **無法靠純局部 Guided Filter 或 Loss 消除 `0062` 獵豹與路牌的 28px 感受野地平線光暈**（且 `k=11` Guided Filter 讓 CPU 延遲暴增 5.7×）。這從實驗上徹底證實：**若應用對「剪影零光暈＋零色偏」有嚴格要求，最省算力且唯一的根本解法仍是 Option A（`UniColor-MS v2` + 24-Byte 1-Frame Pipelining 共用 `g_ctx`，`3.25 ms`、`448 KB` Peak）**。
+
+- 消融對比圖：[`cmp_antihalo_0062_night_mist.png`](comparisons/optb_v2_antihalo/cmp_antihalo_0062_night_mist.png) ｜ [`cmp_antihalo_0012_day_fog.png`](comparisons/optb_v2_antihalo/cmp_antihalo_0012_day_fog.png) ｜ [`cmp_antihalo_0005_day_fog.png`](comparisons/optb_v2_antihalo/cmp_antihalo_0005_day_fog.png) ｜ [`cmp_real_dashcam_f00.png`](comparisons/optb_v2_antihalo/cmp_real_dashcam_f00.png) ｜ [`cmp_real_foggy_driving_30.png`](comparisons/optb_v2_antihalo/cmp_real_foggy_driving_30.png)
+
+### 6. 真實行車濃霧視覺對比圖與 3 格影片
 - 蘇黎世真實市區霧道路（6-Tile）：[`foggy_driving_08_public_20161213_081958_leftImg8bit.png`](comparisons/real_dashcam_fog/foggy_driving_08_public_20161213_081958_leftImg8bit.png)
 - 高速公路極濃白霧「Fog 警示牌」（6-Tile，SOTA 全部爆成藍灰方塊，我方完全無縫）：[`foggy_driving_30_web_2269771660_d43b11e65e_leftImg8bit.png`](comparisons/real_dashcam_fog/foggy_driving_30_web_2269771660_d43b11e65e_leftImg8bit.png)
 - 真實 1080p 清晨濃霧行車紀錄器（8-Tile，Row 1 Whole vs Row 2 Tile）：[`dashcam_video_f00.png`](comparisons/real_dashcam_fog/dashcam_video_f00.png) ｜ [`dashcam_video_f30.png`](comparisons/real_dashcam_fog/dashcam_video_f30.png)

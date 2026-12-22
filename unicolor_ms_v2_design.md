@@ -215,7 +215,7 @@ PYTHONPATH=src python src/eval_gctx_ablation.py
 >    - 演算法上，三者內部大量依賴 `AdaptiveAvgPool2d(1)`（`SKFusion` / `CA`）與全圖 `RLN`，**一進 Tile-Based 模式就全數崩潰成嚴重馬賽克方塊**（`Defog_Synth` `seam_mae = 8.46~10.18`，真實道路霧 `Foggy Driving` 更飆破 **`17.25~22.23`**；黃昏獵豹 `gUNet-T` 從 `37.9 dB` 暴跌至 `24.0 dB`！）。
 > 2. **在真實 Tile-Based 條件下，我方 Option A（`8.3K`）總平均 PSNR（`26.41 dB`）直接反超所有 SOTA（勝 `DehazeFormer-T 26.20`、`MixDehazeNet-T 24.54`、`gUNet-T 24.03`）**，同時接縫誤差 `3.23` 全場最低、MACs 僅 `DehazeFormer-T` 的 **`1/424`**！
 > 3. **在同級超輕量純局部組對決（`< 10K` params、免 `g_ctx`）**：我方 **Option B（`2,873` params）** 以僅 **`1/12` 的 MACs（`9.65M vs 114.4M`）**與 **`3.9×` 更快速度（`3.56 vs 13.88 ms`）**，大勝經典 `AOD-Net`（`22.63 vs 18.90 dB`，**`+3.73 dB`**），且在 Tile 模式下幾乎零退化（`-0.01 dB`）。
-> 4. **跨領域真實行車濃霧驗證（ETH Zurich `Foggy Driving` + 1080p 實拍行車影片）**：詳見 [`postnet_defoggy_survey.md` 第六節](postnet_defoggy_survey.md#六真實行車紀錄器道路去霧資料集-survey-與跨領域實測)——我方在真實道路霧上零方塊接縫，Option B 霧殘留去除最徹底（`0.430 → 0.207`），Option A 1-Frame Pipelining 時間閃爍僅 `1.823`（貼近原片 `1.773`）。*(註：Option B 在 `defog=1.0` 滿載時於純霧行車天空出現的偏紫／偏暖現象與 3 種改善方案，亦已完整診斷記錄於該節第 4 點。)*
+> 4. **跨領域真實行車濃霧驗證（ETH Zurich `Foggy Driving` + 1080p 實拍行車影片）**：詳見 [`postnet_defoggy_survey.md` 第六節](postnet_defoggy_survey.md#六真實行車紀錄器道路去霧資料集-survey-與跨領域實測)——我方在真實道路霧上零方塊接縫，Option B 霧殘留去除最徹底（`0.430 → 0.207`），Option A 1-Frame Pipelining 時間閃爍僅 `1.823`（貼近原片 `1.773`）。*(註：Option B 的真實行車偏紫／偏暖診斷與剪影 28px Halo / Ringing 根因剖析及 `Option B v2` 消融實驗，皆已完整記錄於該節第 4、5 點，證實 `Option A` 的 24-Byte 共用 `g_ctx` 是同時根除光暈與色偏的最優解。)*
 
 ### 2. Whole-Image（上排）vs Tile-Based（下排）SOTA 視覺對照圖
 - 黃昏獵豹（`gUNet-T`/`DehazeFormer-T`/`MixDehazeNet-T` Tile 全部爆格，Option A `36.7 dB` 零接縫零光暈）：[`sota_2row_0062_night_mist.png`](comparisons/sota_defog_benchmark/sota_2row_0062_night_mist.png)
