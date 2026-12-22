@@ -1,10 +1,9 @@
 # Ignored confidential reference slides
 ref/
 
-# Datasets & archives (keep data/test/ and data/AA_Synth/)
+# Datasets & archives (keep only tiny data/test/ samples)
 data/*
 !data/test/
-!data/AA_Synth/
 *.zip
 *.tar
 *.tar.gz
